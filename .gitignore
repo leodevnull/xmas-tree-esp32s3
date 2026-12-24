@@ -1,0 +1,13 @@
+# Дані Wi-Fi
+main/secrets.h
+
+# Збірка ESP-IDF
+build/
+cmake-build-*/
+sdkconfig
+sdkconfig.old
+managed_components/
+
+# IDE
+.idea/
+.vscode/
