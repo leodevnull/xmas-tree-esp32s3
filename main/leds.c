@@ -10,11 +10,14 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hc595.h"
 #include "music.h"
 #include "store.h"
 
-#define N 5
+#define N LED_COUNT
+#if !USE_74HC595
 static const int s_pin[N] = PIN_LEDS;
+#endif
 
 enum { FX_WAVE, FX_CHASE, FX_TWINKLE, FX_BREATHE, FX_OFF, FX_CUSTOM, FX_COUNT };
 static const char *const NAME[FX_COUNT] = {"Хвиля", "Біжучий вогник", "Мерехтіння", "Дихання", "Вимкнено", "Свій візерунок"};
@@ -26,9 +29,14 @@ static void set_led(int i, float level, int brightness)
 {
     if (level < 0) level = 0;
     if (level > 1) level = 1;
-    int duty = (int)(powf(level, 2.2f) * 1023 * brightness / 100);
+    float light = powf(level, 2.2f) * brightness / 100;
+#if USE_74HC595
+    hc595_set(i, (uint8_t)(light * 255 + 0.5f));
+#else
+    int duty = (int)(light * 1023);
     ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, duty);
     ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i);
+#endif
 }
 
 static void leds_task(void *arg)
@@ -71,7 +79,7 @@ static void leds_task(void *arg)
         } else if (set.effect == FX_WAVE) {
             for (int i = 0; i < N; i++) level[i] = 0.5f + 0.5f * sinf(phase * 2 - i * 1.0f);
         } else if (set.effect == FX_CHASE) {  // туди й назад: 0 1 2 3 4 3 2 1
-            int k = step / 7 % (2 * N - 2);
+            int k = N > 1 ? step / 7 % (2 * N - 2) : 0;
             glow[k < N ? k : 2 * N - 2 - k] = 1;
             for (int i = 0; i < N; i++) level[i] = glow[i];
         } else if (set.effect == FX_TWINKLE) {
@@ -93,6 +101,9 @@ static void leds_task(void *arg)
 
 void leds_init(void)
 {
+#if USE_74HC595
+    hc595_init(PIN_595_SER, PIN_595_SRCLK, PIN_595_RCLK);
+#else
     ledc_timer_config_t timer = {
         .speed_mode = LEDC_LOW_SPEED_MODE,
         .timer_num = LEDC_TIMER_0,
@@ -111,12 +122,17 @@ void leds_init(void)
         };
         ESP_ERROR_CHECK(ledc_channel_config(&ch));
     }
+#endif
 }
 
 void leds_self_test(void)
 {
     for (int i = 0; i < N; i++) {
+#if USE_74HC595
+        ESP_LOGI("test", "Світлодіод %d (74HC595, вихід Q%c)", i + 1, 'A' + i);
+#else
         ESP_LOGI("test", "Світлодіод %d (GPIO%d)", i + 1, s_pin[i]);
+#endif
         set_led(i, 1, 100);
         vTaskDelay(pdMS_TO_TICKS(300));
         set_led(i, 0, 100);
