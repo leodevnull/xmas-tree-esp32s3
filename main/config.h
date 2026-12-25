@@ -19,7 +19,17 @@
 #define NTP_SERVER "pool.ntp.org"
 
 // ---------- Піни ----------
+// Гірлянда: 0 = світлодіоди прямо на пінах ESP32, 1 = через мікросхему 74HC595
+#define USE_74HC595    1
+#if USE_74HC595
+#define LED_COUNT      5                 // 1..8, виходи по порядку: QA, QB, QC ...
+#define PIN_595_SER    4                 // ніжка 14, дані
+#define PIN_595_SRCLK  5                 // ніжка 11, такт
+#define PIN_595_RCLK   6                 // ніжка 12, защіпка
+#else
+#define LED_COUNT      5
 #define PIN_LEDS       {4, 5, 6, 7, 15}  // GPIO -> резистор -> довга ніжка LED, коротка на GND
+#endif
 #define PIN_PIEZO      16                // GPIO -> резистор 220 Ом -> п'єзо -> GND
 #define PIN_SDA        8
 #define PIN_SCL        9

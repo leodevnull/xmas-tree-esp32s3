@@ -172,7 +172,7 @@ void app_main(void)
     scenes_init();
     clock_init();
 
-    ESP_LOGI(TAG, "Самоперевірка: 5 світлодіодів і 3 ноти");
+    ESP_LOGI(TAG, "Самоперевірка: світлодіодів %d і 3 ноти", LED_COUNT);
     leds_self_test();
     const int notes[] = {1047, 1319, 1568};  // до, мі, соль
     for (int i = 0; i < 3; i++) {
