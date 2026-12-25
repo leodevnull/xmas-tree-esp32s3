@@ -7,7 +7,10 @@
 static int number(const char **p)
 {
     int n = 0;
-    while (isdigit((unsigned char)**p)) n = n * 10 + (*(*p)++ - '0');
+    while (isdigit((unsigned char)**p)) {
+        int d = *(*p)++ - '0';
+        if (n < 10000) n = n * 10 + d;  // мелодії вводять люди, тож без переповнення
+    }
     return n;
 }
 
@@ -67,4 +70,23 @@ bool rtttl_next(rtttl_t *r, int *freq_hz, int *ms)
     // Ля 4-ї октави = 440 Гц, кожен півтон це множник 2^(1/12)
     *freq_hz = note < 0 ? 0 : (int)lroundf(440.0f * powf(2.0f, (note - 9) / 12.0f + (oct - 4)));
     return true;
+}
+
+const char *rtttl_check(const char *song)
+{
+    rtttl_t r;
+    int freq, ms, notes = 0;
+    if (!rtttl_open(&r, song)) return song;
+    if (r.oct > 8) return song;
+    while (1) {
+        while (*r.p == ',' || isspace((unsigned char)*r.p)) r.p++;
+        const char *at = r.p;
+        if (!*at) return notes ? NULL : at;
+        if (!rtttl_next(&r, &freq, &ms)) return at;
+        // Межі, які точно витягне таймер п'єзо, і розумна довжина ноти
+        if (freq && (freq < 100 || freq > 10000)) return at;
+        if (ms < 5 || ms > 20000) return at;
+        if (*r.p && *r.p != ',' && !isspace((unsigned char)*r.p)) return at;
+        if (freq) notes++;
+    }
 }

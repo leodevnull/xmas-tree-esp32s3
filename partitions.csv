@@ -1,0 +1,7 @@
+# Стандартна розкладка, але з більшою прошивкою і окремим сховищем налаштувань (store).
+# Вміщується у флеш 2 МБ.
+# Name,   Type, SubType, Offset,  Size
+nvs,      data, nvs,     0x9000,  0x6000
+phy_init, data, phy,     0xf000,  0x1000
+factory,  app,  factory, 0x10000, 0x180000
+store,    data, nvs,     ,        0x20000

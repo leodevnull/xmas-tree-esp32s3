@@ -1,14 +1,17 @@
 // Новорічна ялинка на ESP32-S3: OLED SSD1306, 5 світлодіодів, п'єзо, 3 кнопки.
 //
 // Кнопки:
-//   ЕКРАН   ялинка -> відлік -> передбачення
+//   ЕКРАН   ялинка -> відлік -> передбачення -> налаштування (адреса сторінки)
 //   МУЗИКА  наступна мелодія; якщо вже грає, стоп. Тримати 2 с: репетиція свята
 //   ВОГНІ   наступний ефект гірлянди
 //
 // Задачі FreeRTOS: buttons (опитування кнопок), leds (гірлянда), music (мелодії)
-// і головна, яка приймає події та малює екран. Піни й Wi-Fi у config.h.
+// і головна, яка приймає події та малює екран. Ще є веб-сервер (web.c): сторінка
+// налаштувань і налагодження. Піни й Wi-Fi у config.h.
 #include <stdlib.h>
+#include <string.h>
 
+#include "app.h"
 #include "clock.h"
 #include "config.h"
 #include "driver/gpio.h"
@@ -25,7 +28,11 @@
 #include "gfx.h"
 #include "leds.h"
 #include "music.h"
+#include "net.h"
 #include "scenes.h"
+#include "store.h"
+#include "web.h"
+#include "weblog.h"
 
 #define FRAME_MS     40              // 25 кадрів за секунду
 #define PARTY_FRAMES (60 * 1000 / FRAME_MS)
@@ -83,8 +90,21 @@ static void oled_init(void)
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(s_panel, true));
 }
 
+static portMUX_TYPE s_shot_lock = portMUX_INITIALIZER_UNLOCKED;
+static uint8_t s_shot[sizeof(gfx_buf)];  // готовий кадр для веб-сторінки
+
+void app_frame(uint8_t out[SCR_W * SCR_H / 8])
+{
+    taskENTER_CRITICAL(&s_shot_lock);
+    memcpy(out, s_shot, sizeof(s_shot));
+    taskEXIT_CRITICAL(&s_shot_lock);
+}
+
 static void oled_show(void)
 {
+    taskENTER_CRITICAL(&s_shot_lock);
+    memcpy(s_shot, gfx_buf, sizeof(s_shot));
+    taskEXIT_CRITICAL(&s_shot_lock);
     if (!s_panel) return;
     // Поганий контакт на макетці не повинен перезавантажувати плату: лише попереджаємо
     if (esp_lcd_panel_draw_bitmap(s_panel, 0, 0, SCR_W, SCR_H, gfx_buf) != ESP_OK)
@@ -92,8 +112,9 @@ static void oled_show(void)
 }
 
 // ==================== Кнопки ====================
-typedef enum { EV_SCREEN, EV_MUSIC, EV_LEDS, EV_REHEARSAL } event_t;
 static QueueHandle_t s_events;
+
+void app_post(event_t e) { xQueueSend(s_events, &e, 0); }
 
 static void buttons_task(void *arg)
 {
@@ -115,14 +136,12 @@ static void buttons_task(void *arg)
                     long_sent[i] = false;
                 } else if (!long_sent[i]) {  // коротке натискання рахуємо, коли відпустили
                     ESP_LOGI(TAG, "Кнопка %s", name[i]);
-                    event_t e = (event_t)i;
-                    xQueueSend(s_events, &e, 0);
+                    app_post((event_t)i);
                 }
             }
             if (down[i] && i == EV_MUSIC && !long_sent[i] && ++held[i] >= 200) {  // 200 × 10 мс = 2 с
                 long_sent[i] = true;
-                event_t e = EV_REHEARSAL;
-                xQueueSend(s_events, &e, 0);
+                app_post(EV_REHEARSAL);
             }
         }
         vTaskDelay(pdMS_TO_TICKS(10));
@@ -144,7 +163,9 @@ static void buttons_init(void)
 // ==================== Головний цикл ====================
 void app_main(void)
 {
+    weblog_init();
     srand(esp_random());
+    store_init();
     leds_init();
     music_init();
     oled_init();
@@ -160,6 +181,8 @@ void app_main(void)
     }
     leds_start();
     buttons_init();
+    net_init();
+    web_init();
 
     screen_t screen = SCREEN_TREE;
     const char *toast = NULL;
@@ -178,7 +201,7 @@ void app_main(void)
             party = true;
             party_until = frame + PARTY_FRAMES;
             party_year = m.next_year - 1;
-            song = 1;
+            song = store_holiday_song();
             music_play(song);
             toast = NULL;
         }
@@ -207,22 +230,27 @@ void app_main(void)
                     music_stop();
                     toast = "Тиша";
                 } else {
-                    song = (song + 1) % music_song_count();
+                    song = (song + 1) % store_song_count();
                     music_play(song);
-                    toast = music_title(song);
+                    static song_t playing;  // static, бо toast показує назву ще кілька кадрів
+                    toast = store_song(song, &playing) ? playing.title : NULL;
                 }
                 toast_until = frame + TOAST_FRAMES;
                 break;
-            case EV_LEDS:
-                leds_next_effect();
-                toast = leds_effect_name();
+            case EV_LEDS: {
+                settings_t set;
+                store_get(&set);
+                set.effect = (set.effect + 1) % leds_effect_count();
+                store_set(&set);
+                toast = leds_effect_name(set.effect);
                 toast_until = frame + TOAST_FRAMES;
                 break;
+            }
             case EV_REHEARSAL:
                 party = true;
                 party_until = frame + PARTY_FRAMES;
                 party_year = m.next_year;
-                song = 1;
+                song = store_holiday_song();
                 music_play(song);
                 toast = NULL;
                 break;
@@ -233,7 +261,12 @@ void app_main(void)
         if (party) scene_fireworks(frame, party_year);
         else if (screen == SCREEN_TREE) scene_tree(frame, &m);
         else if (screen == SCREEN_COUNTDOWN) scene_countdown(frame, &m);
-        else scene_fortune(frame);
+        else if (screen == SCREEN_FORTUNE) scene_fortune(frame);
+        else {
+            net_info_t net;
+            net_get(&net);
+            scene_net(&net);
+        }
         if (toast && !party) {
             if (frame < toast_until) scene_toast(toast);
             else toast = NULL;

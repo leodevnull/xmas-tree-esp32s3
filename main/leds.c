@@ -11,21 +11,22 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "music.h"
+#include "store.h"
 
 #define N 5
 static const int s_pin[N] = PIN_LEDS;
 
-enum { FX_WAVE, FX_CHASE, FX_TWINKLE, FX_BREATHE, FX_OFF, FX_COUNT };
-static const char *const NAME[FX_COUNT] = {"Хвиля", "Біжучий вогник", "Мерехтіння", "Дихання", "Вимкнено"};
-static atomic_int s_effect;
+enum { FX_WAVE, FX_CHASE, FX_TWINKLE, FX_BREATHE, FX_OFF, FX_CUSTOM, FX_COUNT };
+static const char *const NAME[FX_COUNT] = {"Хвиля", "Біжучий вогник", "Мерехтіння", "Дихання", "Вимкнено", "Свій візерунок"};
+static atomic_int s_identify = -1;   // світлодіод, який просять показати
 static atomic_bool s_party;
 
 // level 0..1. Око бачить яскравість нелінійно, тому підносимо до степеня 2,2.
-static void set_led(int i, float level)
+static void set_led(int i, float level, int brightness)
 {
     if (level < 0) level = 0;
     if (level > 1) level = 1;
-    int duty = (int)(powf(level, 2.2f) * 1023 * LED_BRIGHTNESS / 100);
+    int duty = (int)(powf(level, 2.2f) * 1023 * brightness / 100);
     ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i, duty);
     ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)i);
 }
@@ -33,34 +34,59 @@ static void set_led(int i, float level)
 static void leds_task(void *arg)
 {
     float glow[N] = {0};  // поточна яскравість для ефектів зі згасанням
-    int last_note = 0;
+    float level[N];
+    float phase = 0;      // для плавних ефектів, у радіанах
+    uint32_t ticks = 0;   // сума швидкостей; за 100 % росте на 100 щокадру
+    int last_note = 0, show = -1, show_left = 0;
     TickType_t wake = xTaskGetTickCount();
     for (int t = 0;; t++) {  // крок 20 мс, тобто 50 кадрів за секунду
-        int fx = atomic_load(&s_effect);
-        for (int i = 0; i < N; i++) glow[i] *= 0.90f;
+        settings_t set;
+        store_get(&set);
+        uint32_t before = ticks / 100;
+        ticks += set.speed;
+        uint32_t step = ticks / 100;  // «кадр» з урахуванням швидкості
+        phase = fmodf(phase + 0.04f * set.speed / 100, 2 * (float)M_PI);
+        for (int i = 0; i < N; i++) level[i] = glow[i] *= 0.90f;
+
+        int ask = atomic_exchange(&s_identify, -1);
+        if (ask >= 0) { show = ask; show_left = 75; }
+
+        if (show_left > 0) {  // перевірка з веб-сторінки: 1,5 с горить лише один
+            show_left--;
+            for (int i = 0; i < N; i++) set_led(i, i == show, 100);
+            vTaskDelayUntil(&wake, pdMS_TO_TICKS(20));
+            continue;
+        }
 
         if (atomic_load(&s_party)) {
             if (t % 3 == 0) glow[rand() % N] = 1;
-            for (int i = 0; i < N; i++) set_led(i, glow[i]);
-        } else if (fx == FX_OFF) {
-            for (int i = 0; i < N; i++) set_led(i, 0);
+            for (int i = 0; i < N; i++) level[i] = glow[i];
+        } else if (set.effect == FX_OFF) {
+            for (int i = 0; i < N; i++) level[i] = 0;
         } else if (music_playing()) {  // кожна нова нота запалює наступний вогник
             int note = music_note_count();
             if (note != last_note) glow[note % N] = 1;
             last_note = note;
-            for (int i = 0; i < N; i++) set_led(i, glow[i]);
-        } else if (fx == FX_WAVE) {
-            for (int i = 0; i < N; i++) set_led(i, 0.5f + 0.5f * sinf(t * 0.08f - i * 1.0f));
-        } else if (fx == FX_CHASE) {  // туди й назад: 0 1 2 3 4 3 2 1
-            int k = t / 7 % (2 * N - 2);
+            for (int i = 0; i < N; i++) level[i] = glow[i];
+        } else if (set.effect == FX_WAVE) {
+            for (int i = 0; i < N; i++) level[i] = 0.5f + 0.5f * sinf(phase * 2 - i * 1.0f);
+        } else if (set.effect == FX_CHASE) {  // туди й назад: 0 1 2 3 4 3 2 1
+            int k = step / 7 % (2 * N - 2);
             glow[k < N ? k : 2 * N - 2 - k] = 1;
-            for (int i = 0; i < N; i++) set_led(i, glow[i]);
-        } else if (fx == FX_TWINKLE) {
-            if (t % 9 == 0) glow[rand() % N] = 1;
-            for (int i = 0; i < N; i++) set_led(i, 0.25f + 0.75f * glow[i]);
+            for (int i = 0; i < N; i++) level[i] = glow[i];
+        } else if (set.effect == FX_TWINKLE) {
+            if (step / 9 != before / 9) glow[rand() % N] = 1;
+            for (int i = 0; i < N; i++) level[i] = 0.25f + 0.75f * glow[i];
+        } else if (set.effect == FX_CUSTOM) {  // за 100 % крок триває 0,3 с
+            uint8_t mask = set.pattern[step / 15 % set.steps];
+            for (int i = 0; i < N; i++) {
+                if (mask >> i & 1) glow[i] = 1;
+                level[i] = glow[i];
+            }
         } else {  // FX_BREATHE
-            for (int i = 0; i < N; i++) set_led(i, 0.55f - 0.45f * cosf(t * 0.04f));
+            for (int i = 0; i < N; i++) level[i] = 0.55f - 0.45f * cosf(phase);
         }
+        for (int i = 0; i < N; i++) set_led(i, level[i], set.brightness);
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(20));
     }
 }
@@ -91,13 +117,14 @@ void leds_self_test(void)
 {
     for (int i = 0; i < N; i++) {
         ESP_LOGI("test", "Світлодіод %d (GPIO%d)", i + 1, s_pin[i]);
-        set_led(i, 1);
+        set_led(i, 1, 100);
         vTaskDelay(pdMS_TO_TICKS(300));
-        set_led(i, 0);
+        set_led(i, 0, 100);
     }
 }
 
 void leds_start(void) { xTaskCreate(leds_task, "leds", 3072, NULL, 4, NULL); }
-void leds_next_effect(void) { atomic_store(&s_effect, (atomic_load(&s_effect) + 1) % FX_COUNT); }
-const char *leds_effect_name(void) { return NAME[atomic_load(&s_effect)]; }
+int leds_effect_count(void) { return FX_COUNT; }
+const char *leds_effect_name(int effect) { return NAME[effect]; }
+void leds_identify(int led) { if (led >= 0 && led < N) atomic_store(&s_identify, led); }
 void leds_party(bool on) { atomic_store(&s_party, on); }

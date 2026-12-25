@@ -1,10 +1,8 @@
-// Мелодії. Додайте свою: знайдіть будь-яку в форматі RTTTL і допишіть рядок.
+// Початкові мелодії. Діють, доки список не змінено через веб-сторінку. Додайте свою: знайдіть будь-яку в форматі RTTTL і допишіть рядок.
 // Перше поле показується на екрані (до 19 символів).
 #pragma once
 
-typedef struct { const char *title; const char *rtttl; } song_t;
-
-static const song_t SONGS[] = {
+static const struct { const char *title; const char *rtttl; } DEFAULT_SONGS[] = {
     // М. Леонтович, головний мотив
     {"Щедрик",
      "Shchedryk:d=4,o=6,b=170:"
@@ -27,4 +25,5 @@ static const song_t SONGS[] = {
      "2a,a,c.7,8b,a,g.,8a,g,2e.,2a,a,c.7,8b,a,g.,8a,g,2e.,"
      "2d7,d7,f.7,8d7,b,2c.7,2e.7,c7,g,e,g.,8f,d,2c."},
 };
-#define SONG_COUNT ((int)(sizeof(SONGS) / sizeof(SONGS[0])))
+#define DEFAULT_SONG_COUNT ((int)(sizeof(DEFAULT_SONGS) / sizeof(DEFAULT_SONGS[0])))
+#define DEFAULT_HOLIDAY_SONG 1  // грає опівночі

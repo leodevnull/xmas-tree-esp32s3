@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ялинка</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#14251d;--mute:#5b6b63;--line:#d3ddd7;--main:#12653f;--on:#fff;--warm:#f2a900;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1512;--card:#16211c;--ink:#e6efea;--mute:#9bada4;--line:#2c3b34;--main:#6fce9c;--on:#08120d;--warm:#ffc53d;--bad:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header,main{max-width:680px;margin:auto;padding:0 16px}
+header{padding-top:16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 12px}
+#net{color:var(--mute);font-size:14px;text-align:right}
+nav{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line);margin-top:8px}
+nav div{max-width:680px;margin:auto;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);padding:12px 10px;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--main);font-weight:600}
+main{padding-top:16px;padding-bottom:96px}
+section>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
+button.main{background:var(--main);border-color:var(--main);color:var(--on);font-weight:600}
+button.bad{color:var(--bad)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--warm);outline-offset:1px}
+label{display:block;margin-bottom:12px}label>span,.mute{color:var(--mute);font-size:14px}
+input:not([type=range],[type=radio],[type=checkbox]),textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{font:13px/1.4 ui-monospace,monospace;resize:vertical;min-height:84px}
+input[type=range]{width:100%;height:32px;accent-color:var(--main)}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(--main);vertical-align:-4px;margin:0 6px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.push{margin-left:auto}
+.save{position:sticky;bottom:12px;display:flex;gap:8px;box-shadow:0 4px 16px #0003}
+.fx label{display:flex;align-items:center;min-height:40px;margin:0}
+#grid{display:grid;grid-template-columns:auto repeat(5,1fr);gap:6px;align-items:center;margin:12px 0}
+#grid button{padding:0;min-height:40px}#grid button[aria-pressed=true]{background:var(--warm);border-color:var(--warm)}
+#grid span{color:var(--mute);font-size:13px;text-align:center;min-width:20px}
+.fortune input{margin-bottom:6px}
+canvas{width:100%;max-width:512px;display:block;margin:0 auto 12px;border-radius:8px;image-rendering:pixelated;background:#000}
+pre{margin:12px 0 0;height:320px;overflow:auto;background:#0a100d;color:#cfe3d8;padding:12px;border-radius:8px;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}dt{color:var(--mute)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:calc(100% - 32px);width:max-content}
+#msg.err{background:var(--bad);color:var(--card)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Ялинка</h1><span id="net">Завантаження…</span></header>
+<nav><div role="tablist" id="tabs"></div></nav>
+<main>
+<section id="music" data-tab="Музика" hidden>
+  <div><label><span>Гучність: <b data-out="volume"></b></span><input type="range" min="0" max="100" data-set="volume"></label>
+  <button data-do="stop">Зупинити музику</button></div>
+  <section id="songs"></section>
+  <button id="addSong">Додати мелодію</button>
+  <p class="mute">Ноти у форматі RTTTL, як у рінгтонів старих Nokia. Позначена мелодія зіграє опівночі.</p>
+  <div class="save" id="saveSongs" hidden><button class="main">Зберегти мелодії</button><button>Скасувати</button></div>
+</section>
+<section id="lights" data-tab="Вогні" hidden>
+  <div><label><span>Яскравість: <b data-out="brightness"></b></span><input type="range" min="0" max="100" data-set="brightness"></label>
+  <label><span>Швидкість: <b data-out="speed"></b></span><input type="range" min="20" max="300" step="10" data-set="speed"></label></div>
+  <div class="fx"><h2>Ефект</h2><div id="effects" role="radiogroup" aria-label="Ефект"></div></div>
+  <div><h2>Свій візерунок</h2><span class="mute">Рядки це кроки, стовпчики це світлодіоди.</span><div id="grid"></div>
+  <div class="row"><button id="stepAdd">Додати крок</button><button id="stepDel">Прибрати крок</button><button class="main push" id="savePattern">Зберегти й увімкнути</button></div></div>
+</section>
+<section id="fortune" data-tab="Передбачення" hidden>
+  <p class="mute">До трьох рядків по 20 символів, як на екрані.</p>
+  <section id="fortunes"></section>
+  <button id="addFortune">Додати передбачення</button>
+  <div class="save" id="saveFortunes" hidden><button class="main">Зберегти передбачення</button><button>Скасувати</button></div>
+</section>
+<section id="wifi" data-tab="Wi-Fi" hidden>
+  <div><h2>Домашня мережа</h2><form id="wifiForm">
+  <label><span>Назва (лише 2,4 ГГц)</span><input name="ssid" maxlength="32" required autocapitalize="off" autocomplete="off"></label>
+  <label><span>Пароль</span><input name="password" type="password" maxlength="64" autocomplete="off"></label>
+  <label><input type="checkbox" id="showPass">Показати пароль</label>
+  <button class="main">Зберегти й перезавантажити</button></form>
+  <p class="mute">Після цього знайдіть ялинку за адресою http://yalynka.local. Якщо підключитися не вдасться, за пів хвилини знову з'явиться мережа Yalynka.</p></div>
+</section>
+<section id="debug" data-tab="Налагодження" hidden>
+  <div><h2>Екран наживо</h2><canvas id="oled" width="128" height="64" role="img" aria-label="Копія екрана плати"></canvas>
+  <div class="row"><button data-do="screen">Екран</button><button data-do="music">Музика</button><button data-do="leds">Вогні</button><button data-do="party">Репетиція свята</button></div></div>
+  <div><h2>Перевірка світлодіодів</h2><div class="row" id="ledTest"></div></div>
+  <div><h2>Стан плати</h2><dl id="status"></dl></div>
+  <div><div class="row"><h2 style="margin:0">Журнал</h2><button class="push" id="copyLog">Копіювати</button></div><pre id="log" tabindex="0" aria-label="Журнал плати"></pre></div>
+  <div class="row"><button data-do="restart">Перезавантажити</button><button class="bad" id="erase">Скинути все</button></div>
+</section>
+</main>
+<div id="msg" role="status" hidden></div>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let S, tab, dirty = {songs: false, fortunes: false}, logNext = 0, msgTimer;
+
+function el(tag, props = {}, ...kids) {
+  const {data, aria, ...rest} = props, e = Object.assign(document.createElement(tag), rest);
+  Object.assign(e.dataset, data);
+  for (const k in aria) e.setAttribute('aria-' + k, aria[k]);
+  e.append(...kids);
+  return e;
+}
+function say(text, err) {
+  const m = $('#msg');
+  m.textContent = text; m.className = err ? 'err' : ''; m.hidden = false;
+  clearTimeout(msgTimer); msgTimer = setTimeout(() => m.hidden = true, err ? 6000 : 2000);
+}
+async function post(path, body, ok) {
+  try {
+    const r = await fetch('/api/' + path, {method: 'POST', headers: {'X-Yalynka': '1', 'Content-Type': 'application/json'},
+      body: JSON.stringify(body), signal: AbortSignal.timeout(10000)});
+    if (!r.ok) throw Error(await r.text());
+    if (ok) say(ok);
+    return true;
+  } catch (e) {
+    say(e instanceof TypeError || e.name == 'TimeoutError' ? 'Плата не відповідає' : e.message, true);
+    return false;
+  }
+}
+
+// Шрифт екрана знає лише ASCII та українську, тож друкарські знаки спрощуємо
+const tidy = s => s.replace(/[’ʼ‘`]/g, "'").replace(/[«»“”„]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/\s/g, ' ');
+const odd = s => s.match(/[^ -~А-яІіЇїЄєҐґ]/u);
+function textInput(value, max, label, set) {
+  const i = el('input', {value, maxLength: max, aria: {label}});
+  i.onchange = () => {
+    i.value = tidy(i.value).trim().slice(0, max);
+    const o = odd(i.value);
+    if (o) say(`Символу «${o[0]}» немає в шрифті екрана, буде «?»`, true);
+    set(i.value);
+  };
+  i.oninput = () => set(tidy(i.value).trim());
+  return i;
+}
+function mark(what, on = true) {
+  dirty[what] = on;
+  $(what == 'songs' ? '#saveSongs' : '#saveFortunes').hidden = !on;
+}
+
+function drawSongs() {
+  $('#songs').replaceChildren(...S.songs.map((s, i) => {
+    const title = textInput(s.title, 19, 'Назва мелодії', v => { s.title = v; mark('songs'); });
+    const notes = el('textarea', {value: s.rtttl, maxLength: S.max.rtttl, spellcheck: false, aria: {label: 'Ноти RTTTL'},
+      placeholder: "Назва:d=4,o=6,b=120:c,d,e,f,g"});
+    notes.oninput = () => { s.rtttl = notes.value.trim(); mark('songs'); };
+    const night = el('input', {type: 'radio', name: 'holiday', checked: s.holiday});
+    night.onchange = () => { S.songs.forEach(x => x.holiday = x == s); mark('songs'); };
+    return el('div', {}, el('label', {}, el('span', {textContent: 'Назва'}), title), el('label', {}, el('span', {textContent: 'Ноти'}), notes),
+      el('div', {className: 'row'},
+        el('button', {textContent: 'Прослухати', onclick: () => post('action', {do: 'play', rtttl: s.rtttl})}),
+        el('label', {style: 'margin:0'}, night, 'Опівночі'),
+        el('button', {className: 'bad push', textContent: 'Видалити', disabled: S.songs.length < 2, onclick: () => {
+          S.songs.splice(i, 1);
+          if (s.holiday) S.songs[0].holiday = true;
+          mark('songs'); drawSongs();
+        }})));
+  }));
+  $('#addSong').disabled = S.songs.length >= S.max.songs;
+}
+function drawFortunes() {
+  $('#fortunes').replaceChildren(...S.fortunes.map((f, i) => el('div', {className: 'fortune'},
+    ...f.map((line, l) => textInput(line, 20, `Передбачення ${i + 1}, рядок ${l + 1}`, v => { f[l] = v; mark('fortunes'); })),
+    el('div', {className: 'row'}, el('span', {className: 'mute', textContent: `№ ${i + 1}`}),
+      el('button', {className: 'bad push', textContent: 'Видалити', disabled: S.fortunes.length < 2,
+        onclick: () => { S.fortunes.splice(i, 1); mark('fortunes'); drawFortunes(); }})))));
+  $('#addFortune').disabled = S.fortunes.length >= S.max.fortunes;
+}
+function drawSettings() {
+  for (const i of $$('[data-set]')) { i.value = S.settings[i.dataset.set]; $(`[data-out=${i.dataset.set}]`).textContent = i.value + ' %'; }
+  $('#effects').replaceChildren(...S.effects.map((name, i) => el('label', {},
+    el('input', {type: 'radio', name: 'effect', checked: i == S.settings.effect,
+      onchange: () => { S.settings.effect = i; post('settings', {effect: i}); }}), name)));
+}
+function drawGrid() {
+  const p = S.settings.pattern;
+  $('#grid').replaceChildren(el('span'), ...[1, 2, 3, 4, 5].map(n => el('span', {textContent: n})),
+    ...p.flatMap((mask, r) => [el('span', {textContent: r + 1}), ...[0, 1, 2, 3, 4].map(b => {
+      const c = el('button', {aria: {pressed: !!(mask >> b & 1), label: `Крок ${r + 1}, світлодіод ${b + 1}`}});
+      c.onclick = () => { p[r] ^= 1 << b; c.setAttribute('aria-pressed', !!(p[r] >> b & 1)); };
+      return c;
+    })]));
+  $('#stepAdd').disabled = p.length >= S.max.steps;
+  $('#stepDel').disabled = p.length <= 1;
+}
+
+async function load() {
+  const r = await fetch('/api/state', {signal: AbortSignal.timeout(10000)});
+  if (!r.ok) throw Error(await r.text());
+  S = await r.json();
+  mark('songs', false); mark('fortunes', false);
+  drawSongs(); drawFortunes(); drawSettings(); drawGrid();
+  $('#wifiForm').ssid.value = S.ssid;
+}
+async function reload(what, draw) {  // скасувати зміни лише в одному списку
+  try {
+    const fresh = await (await fetch('/api/state', {signal: AbortSignal.timeout(10000)})).json();
+    S[what] = fresh[what]; mark(what, false); draw();
+  } catch { say('Плата не відповідає', true); }
+}
+
+for (const i of $$('[data-set]')) {
+  i.oninput = () => $(`[data-out=${i.dataset.set}]`).textContent = i.value + ' %';
+  i.onchange = () => { S.settings[i.dataset.set] = +i.value; post('settings', {[i.dataset.set]: +i.value}); };
+}
+for (const b of $$('[data-do]')) b.onclick = () => {
+  if (b.dataset.do == 'restart' && !confirm('Перезавантажити плату?')) return;
+  post('action', {do: b.dataset.do}, b.dataset.do == 'restart' ? 'Перезавантажуюся…' : '');
+};
+$('#addSong').onclick = () => { S.songs.push({title: '', rtttl: '', holiday: false}); mark('songs'); drawSongs(); $('#songs').lastChild.querySelector('input').focus(); };
+$('#addFortune').onclick = () => { S.fortunes.push(['', '', '']); mark('fortunes'); drawFortunes(); $('#fortunes').lastChild.querySelector('input').focus(); };
+{
+  const [save, cancel] = $('#saveSongs').children;
+  save.onclick = async () => { if (await post('songs', S.songs, 'Мелодії збережено')) mark('songs', false); };
+  cancel.onclick = () => reload('songs', drawSongs);
+}
+{
+  const [save, cancel] = $('#saveFortunes').children;
+  save.onclick = async () => {
+    // Порожні рядки посередині прибираємо, щоб текст починався згори
+    S.fortunes = S.fortunes.map(f => [...f.filter(Boolean), '', '', ''].slice(0, 3));
+    drawFortunes();
+    if (await post('fortunes', S.fortunes, 'Передбачення збережено')) mark('fortunes', false);
+  };
+  cancel.onclick = () => reload('fortunes', drawFortunes);
+}
+$('#stepAdd').onclick = () => { S.settings.pattern.push(0); drawGrid(); };
+$('#stepDel').onclick = () => { S.settings.pattern.pop(); drawGrid(); };
+$('#savePattern').onclick = async () => {
+  const effect = S.effects.length - 1;  // «Свій візерунок» завжди останній
+  if (await post('settings', {pattern: S.settings.pattern, effect}, 'Візерунок увімкнено')) { S.settings.effect = effect; drawSettings(); }
+};
+$('#showPass').onchange = e => $('#wifiForm').password.type = e.target.checked ? 'text' : 'password';
+$('#wifiForm').onsubmit = e => {
+  e.preventDefault();
+  post('wifi', {ssid: e.target.ssid.value, password: e.target.password.value}, 'Збережено, плата перезавантажується');
+};
+$('#ledTest').append(...[0, 1, 2, 3, 4].map(led => el('button', {textContent: led + 1, aria: {label: `Засвітити світлодіод ${led + 1}`},
+  onclick: () => post('action', {do: 'led', led})})));
+$('#erase').onclick = () => {
+  if (confirm('Стерти мелодії, передбачення, налаштування вогнів і Wi-Fi? Повернуться значення з прошивки.'))
+    post('action', {do: 'erase'}, 'Стерто, плата перезавантажується');
+};
+$('#copyLog').onclick = async () => {
+  // Сторінка без HTTPS, тому navigator.clipboard тут недоступний
+  const r = document.createRange(); r.selectNodeContents($('#log'));
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  say(document.execCommand('copy') ? 'Журнал скопійовано' : 'Журнал виділено, натисніть Ctrl+C');
+};
+
+const span = s => [[86400, 'д'], [3600, 'год'], [60, 'хв'], [1, 'с']].map(([n, u]) => { const v = Math.floor(s / n); s %= n; return v ? v + ' ' + u : ''; }).filter(Boolean).slice(0, 2).join(' ') || '0 с';
+async function pollStatus() {
+  try {
+    const r = await fetch('/api/status', {signal: AbortSignal.timeout(4000)}), s = await r.json();
+    $('#net').textContent = s.connected ? `${s.ssid}, ${s.rssi} дБм` : `Мережа ${s.ssid}`;
+    const rows = {'Час': s.time + (s.exact ? '' : ' (неточний)'), 'Працює': span(s.uptime), 'Останній запуск': s.reset,
+      'Адреса': s.ip, 'Вільна пам\'ять': `${s.heap >> 10} КБ, найменше було ${s.heap_min >> 10} КБ`, 'Прошивка': `${s.version}, IDF ${s.idf}`};
+    $('#status').replaceChildren(...Object.entries(rows).flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})]));
+    if (!S) await load();
+  } catch { $('#net').textContent = 'Немає зв\'язку'; }
+  setTimeout(pollStatus, 3000);
+}
+async function pollLog() {
+  if (tab == 'debug' && !document.hidden) try {
+    const r = await fetch('/api/log?from=' + logNext, {signal: AbortSignal.timeout(4000)}), text = await r.text(), next = +r.headers.get('X-Log-Next');
+    const box = $('#log'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    if (next < logNext) box.append('\n--- перезапуск ---\n');
+    logNext = next;
+    if (text) box.append(text);
+    while (box.childNodes.length > 500) box.firstChild.remove();
+    if (bottom) box.scrollTop = box.scrollHeight;
+  } catch {}
+  setTimeout(pollLog, 1000);
+}
+async function pollFrame() {
+  if (tab == 'debug' && !document.hidden) try {
+    const b = new Uint8Array(await (await fetch('/api/frame', {signal: AbortSignal.timeout(4000)})).arrayBuffer());
+    const g = $('#oled').getContext('2d'), im = g.createImageData(128, 64);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) {
+      const on = b[(y >> 3) * 128 + x] >> (y & 7) & 1, o = (y * 128 + x) * 4;
+      im.data.set(on ? [190, 225, 255, 255] : [0, 0, 0, 255], o);
+    }
+    g.putImageData(im, 0, 0);
+  } catch {}
+  setTimeout(pollFrame, 200);
+}
+
+function show(id) {
+  tab = id;
+  $$('main>section').forEach(s => s.hidden = s.id != id);
+  $$('#tabs button').forEach(b => {
+    b.setAttribute('aria-selected', b.dataset.id == id);
+    if (b.dataset.id == id) b.scrollIntoView({block: 'nearest', inline: 'center'});
+  });
+  history.replaceState(null, '', '#' + id);
+}
+$('#tabs').append(...$$('main>section').map(s => {
+  s.setAttribute('role', 'tabpanel');
+  const b = el('button', {textContent: s.dataset.tab, data: {id: s.id}, onclick: () => show(s.id)});
+  b.setAttribute('role', 'tab');
+  return b;
+}));
+show($$('main>section').some(s => '#' + s.id == location.hash) ? location.hash.slice(1) : 'music');
+onbeforeunload = e => { if (dirty.songs || dirty.fortunes) e.preventDefault(); };
+pollStatus(); pollLog(); pollFrame();
+</script>
+</body>
+</html>

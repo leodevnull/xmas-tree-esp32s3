@@ -5,6 +5,7 @@
 #include <stdlib.h>
 
 #include "gfx.h"
+#include "store.h"
 
 // У двоколірних SSD1306 верхні 16 рядків жовті, решта сині.
 // Тому зірка й заголовки живуть у верхній смузі, а малюнок нижче.
@@ -156,37 +157,16 @@ void scene_countdown(int frame, const moment_t *m)
 }
 
 // ==================== Передбачення ====================
-// До 3 рядків по 20 символів. Додавайте свої!
-static const char *const FORTUNE[][3] = {
-    {"Код збереться", "з першого разу", ""},
-    {"Рік буде щедрим", "на добрі новини", ""},
-    {"Знайдеться те,", "що давно шукали", ""},
-    {"Чекає подорож,", "про яку мріяли", ""},
-    {"Удача вже в дорозі", "Зустрічайте чаєм", ""},
-    {"Новий друг", "з'явиться там,", "де не чекали"},
-    {"Паяльник гріється", "не дарма: проєкт", "вдасться!"},
-    {"Мандаринів буде", "більше, ніж справ", ""},
-    {"Сміливе рішення", "окупиться навесні", ""},
-    {"Час на себе", "нарешті", "знайдеться"},
-    {"Хтось скаже саме", "ті слова, які", "потрібні"},
-    {"Мрія здійсниться,", "якщо почати", "в січні"},
-    {"Рік навчить", "чогось дуже", "цікавого"},
-    {"Вдома буде тепло", "і затишно", ""},
-    {"Танк поїде сам", "і навіть туди,", "куди треба"},
-    {"Спитайте ще раз", "після шматочка", "торта"},
-};
-#define FORTUNES ((int)(sizeof(FORTUNE) / sizeof(FORTUNE[0])))
-static int s_fortune = -1;
+static fortune_t s_fortune;     // копія: список можуть змінити з веб-сторінки
+static int s_fortune_no = -1;
 static int s_fortune_start = -1;
-
-int scene_fortunes_count(void) { return FORTUNES; }
-const char *scene_fortune_line(int n, int line) { return FORTUNE[n][line]; }
 
 void scene_new_fortune(void)
 {
-    int n;
-    do n = rand() % FORTUNES; while (n == s_fortune);  // двічі поспіль те саме не випаде
-    s_fortune = n;
+    int count = store_fortune_count();
+    int n = rand() % count;
+    if (n == s_fortune_no) n = (n + 1) % count;  // двічі поспіль те саме не випаде
+    if (store_fortune(n, &s_fortune)) s_fortune_no = n;
     s_fortune_start = -1;
 }
 
@@ -203,7 +183,7 @@ static void gift(int cx, int y, int lid)
 
 void scene_fortune(int frame)
 {
-    if (s_fortune < 0) scene_new_fortune();
+    if (s_fortune_no < 0) scene_new_fortune();
     if (s_fortune_start < 0) s_fortune_start = frame;
     int t = frame - s_fortune_start;
 
@@ -214,9 +194,9 @@ void scene_fortune(int frame)
         gift(64 + shake, 28, t < 20 ? 0 : (t - 20) / 2);
         return;
     }
-    int lines = FORTUNE[s_fortune][2][0] ? 3 : 2;
+    int lines = s_fortune.line[2][0] ? 3 : s_fortune.line[1][0] ? 2 : 1;
     int y = 16 + (48 - lines * 14) / 2 + 1;
-    for (int i = 0; i < lines; i++) gfx_text_center(64, y + i * 14, FORTUNE[s_fortune][i]);
+    for (int i = 0; i < lines; i++) gfx_text_center(64, y + i * 14, s_fortune.line[i]);
 }
 
 // ==================== Феєрверк ====================
@@ -253,6 +233,27 @@ void scene_fireworks(int frame, int year)
     snprintf(t, sizeof(t), "%d", year);
     gfx_big(44, 29, t);
     gfx_text_center(64, 51, "роком!");
+}
+
+// ==================== Мережа ====================
+void scene_net(const net_info_t *n)
+{
+    char t[48];
+    gfx_clear();
+    gfx_text_center(64, 2, "Налаштування");
+    if (n->ap) {
+        gfx_text_center(64, 18, "Wi-Fi: " AP_SSID);
+        snprintf(t, sizeof(t), "Пароль: %s", n->ap_password);
+        gfx_text_center(64, 33, t);
+        gfx_text_center(64, 48, "http://192.168.4.1");
+    } else if (n->connected) {
+        gfx_text_center(64, 18, n->ssid);
+        gfx_text_center(64, 33, "http://" NET_HOST ".local");
+        gfx_text_center(64, 48, n->ip);
+    } else {
+        gfx_text_center(64, 25, "Підключаюся до");
+        gfx_text_center(64, 40, n->ssid);
+    }
 }
 
 void scene_toast(const char *text)

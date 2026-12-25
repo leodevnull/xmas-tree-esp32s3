@@ -3,7 +3,9 @@
 #include <stdbool.h>
 #include <time.h>
 
-typedef enum { SCREEN_TREE, SCREEN_COUNTDOWN, SCREEN_FORTUNE, SCREEN_COUNT } screen_t;
+#include "net.h"
+
+typedef enum { SCREEN_TREE, SCREEN_COUNTDOWN, SCREEN_FORTUNE, SCREEN_NET, SCREEN_COUNT } screen_t;
 
 typedef struct {
     struct tm now;          // місцевий час
@@ -18,6 +20,5 @@ void scene_countdown(int frame, const moment_t *m);
 void scene_new_fortune(void);            // витягнути нове передбачення
 void scene_fortune(int frame);
 void scene_fireworks(int frame, int year);
+void scene_net(const net_info_t *n);      // як зайти на сторінку налаштувань
 void scene_toast(const char *text);      // підпис поверх екрана, унизу
-int  scene_fortunes_count(void);
-const char *scene_fortune_line(int n, int line);
