@@ -33,7 +33,7 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(-
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.push{margin-left:auto}
 .save{position:sticky;bottom:12px;display:flex;gap:8px;box-shadow:0 4px 16px #0003}
 .fx label{display:flex;align-items:center;min-height:40px;margin:0}
-#grid{display:grid;grid-template-columns:auto repeat(5,1fr);gap:6px;align-items:center;margin:12px 0}
+#grid{display:grid;gap:6px;align-items:center;margin:12px 0}
 #grid button{padding:0;min-height:40px}#grid button[aria-pressed=true]{background:var(--warm);border-color:var(--warm)}
 #grid span{color:var(--mute);font-size:13px;text-align:center;min-width:20px}
 .fortune input{margin-bottom:6px}
@@ -171,9 +171,10 @@ function drawSettings() {
       onchange: () => { S.settings.effect = i; post('settings', {effect: i}); }}), name)));
 }
 function drawGrid() {
-  const p = S.settings.pattern;
-  $('#grid').replaceChildren(el('span'), ...[1, 2, 3, 4, 5].map(n => el('span', {textContent: n})),
-    ...p.flatMap((mask, r) => [el('span', {textContent: r + 1}), ...[0, 1, 2, 3, 4].map(b => {
+  const p = S.settings.pattern, leds = [...Array(S.max.leds).keys()];
+  $('#grid').style.gridTemplateColumns = `auto repeat(${leds.length},1fr)`;
+  $('#grid').replaceChildren(el('span'), ...leds.map(b => el('span', {textContent: b + 1})),
+    ...p.flatMap((mask, r) => [el('span', {textContent: r + 1}), ...leds.map(b => {
       const c = el('button', {aria: {pressed: !!(mask >> b & 1), label: `Крок ${r + 1}, світлодіод ${b + 1}`}});
       c.onclick = () => { p[r] ^= 1 << b; c.setAttribute('aria-pressed', !!(p[r] >> b & 1)); };
       return c;
@@ -187,7 +188,7 @@ async function load() {
   if (!r.ok) throw Error(await r.text());
   S = await r.json();
   mark('songs', false); mark('fortunes', false);
-  drawSongs(); drawFortunes(); drawSettings(); drawGrid();
+  drawSongs(); drawFortunes(); drawSettings(); drawGrid(); drawLedTest();
   $('#wifiForm').ssid.value = S.ssid;
 }
 async function reload(what, draw) {  // скасувати зміни лише в одному списку
@@ -233,7 +234,7 @@ $('#wifiForm').onsubmit = e => {
   e.preventDefault();
   post('wifi', {ssid: e.target.ssid.value, password: e.target.password.value}, 'Збережено, плата перезавантажується');
 };
-$('#ledTest').append(...[0, 1, 2, 3, 4].map(led => el('button', {textContent: led + 1, aria: {label: `Засвітити світлодіод ${led + 1}`},
+const drawLedTest = () => $('#ledTest').replaceChildren(...[...Array(S.max.leds).keys()].map(led => el('button', {textContent: led + 1, aria: {label: `Засвітити світлодіод ${led + 1}`},
   onclick: () => post('action', {do: 'led', led})})));
 $('#erase').onclick = () => {
   if (confirm('Стерти мелодії, передбачення, налаштування вогнів і Wi-Fi? Повернуться значення з прошивки.'))

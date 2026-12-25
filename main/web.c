@@ -16,6 +16,7 @@
 #include "app.h"
 #include "cJSON.h"
 #include "clock.h"
+#include "config.h"
 #include "esp_app_desc.h"
 #include "esp_check.h"
 #include "esp_http_server.h"
@@ -179,6 +180,7 @@ static esp_err_t get_state(httpd_req_t *req)
     cJSON_AddNumberToObject(max, "songs", MAX_SONGS);
     cJSON_AddNumberToObject(max, "fortunes", MAX_FORTUNES);
     cJSON_AddNumberToObject(max, "steps", MAX_STEPS);
+    cJSON_AddNumberToObject(max, "leds", LED_COUNT);
     cJSON_AddNumberToObject(max, "rtttl", sizeof(((song_t *)0)->rtttl) - 1);
 
     net_info_t net;
@@ -273,7 +275,7 @@ static esp_err_t post_settings(httpd_req_t *req)
         const cJSON *v;
         if (ok) {
             cJSON_ArrayForEach(v, pattern) {
-                if (!cJSON_IsNumber(v) || v->valueint < 0 || v->valueint > 31) ok = false;
+                if (!cJSON_IsNumber(v) || v->valueint < 0 || v->valueint >= 1 << LED_COUNT) ok = false;
                 set.pattern[i++] = (uint8_t)v->valueint;
             }
             set.steps = n;
@@ -393,7 +395,7 @@ static esp_err_t post_action(httpd_req_t *req)
         else music_play_text(rtttl);
     } else if (!strcmp(act, "led")) {
         int led = -1;
-        if (!read_int(json, "led", 0, 4, &led) || led < 0) error = "Світлодіоди мають номери 0..4";
+        if (!read_int(json, "led", 0, LED_COUNT - 1, &led) || led < 0) error = "Немає світлодіода з таким номером";
         else leds_identify(led);
     } else if (!strcmp(act, "restart")) restart_soon();
     else if (!strcmp(act, "erase")) {

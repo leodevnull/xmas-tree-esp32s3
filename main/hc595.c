@@ -10,6 +10,8 @@
 #include "driver/gpio.h"
 #include "driver/gptimer.h"
 #include "esp_check.h"
+#include "esp_log.h"
+#include "esp_rom_sys.h"
 #include "freertos/FreeRTOS.h"
 
 #define LSB_US 40
@@ -45,11 +47,48 @@ static bool on_alarm(gptimer_handle_t timer, const gptimer_alarm_event_data_t *e
     return false;
 }
 
+// Входи мікросхеми нічого не тягнуть, тож вільна лінія слухається слабкої підтяжки,
+// а замкнена на живлення, землю чи сусідню лінію ні.
+static void check_lines(const int pin[3])
+{
+    static const char *const name[3] = {"SER", "SRCLK", "RCLK"};
+    bool ok = true;
+    for (int i = 0; i < 3; i++) {
+        gpio_set_direction(pin[i], GPIO_MODE_INPUT);
+        gpio_set_pull_mode(pin[i], GPIO_PULLDOWN_ONLY);
+    }
+    for (int i = 0; i < 3; i++) {
+        esp_rom_delay_us(200);
+        int low = gpio_get_level(pin[i]);
+        gpio_set_pull_mode(pin[i], GPIO_PULLUP_ONLY);
+        esp_rom_delay_us(200);
+        int high = gpio_get_level(pin[i]);
+        gpio_set_pull_mode(pin[i], GPIO_PULLDOWN_ONLY);
+        if (low || !high) {
+            ESP_LOGE("595", "%s (GPIO%d) замкнено на %s", name[i], pin[i], low ? "3V3" : "GND");
+            ok = false;
+            continue;
+        }
+        gpio_set_direction(pin[i], GPIO_MODE_OUTPUT);
+        gpio_set_level(pin[i], 1);
+        esp_rom_delay_us(200);
+        for (int j = 0; j < 3; j++)
+            if (j != i && gpio_get_level(pin[j])) {
+                ESP_LOGE("595", "%s і %s з'єднані між собою (або %s на 3V3)", name[i], name[j], name[j]);
+                ok = false;
+            }
+        gpio_set_direction(pin[i], GPIO_MODE_INPUT);
+    }
+    for (int i = 0; i < 3; i++) gpio_set_pull_mode(pin[i], GPIO_FLOATING);
+    if (ok) ESP_LOGI("595", "Лінії SER, SRCLK, RCLK без замикань");
+}
+
 void hc595_init(int pin_ser, int pin_srclk, int pin_rclk)
 {
     s_ser = pin_ser;
     s_srclk = pin_srclk;
     s_rclk = pin_rclk;
+    check_lines((const int[]){pin_ser, pin_srclk, pin_rclk});
     gpio_config_t io = {
         .pin_bit_mask = 1ULL << pin_ser | 1ULL << pin_srclk | 1ULL << pin_rclk,
         .mode = GPIO_MODE_OUTPUT,

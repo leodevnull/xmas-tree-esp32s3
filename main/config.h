@@ -22,7 +22,7 @@
 // Гірлянда: 0 = світлодіоди прямо на пінах ESP32, 1 = через мікросхему 74HC595
 #define USE_74HC595    1
 #if USE_74HC595
-#define LED_COUNT      5                 // 1..8, виходи по порядку: QA, QB, QC ...
+#define LED_COUNT      8                 // 1..8, виходи по порядку: QA, QB, QC ...
 #define PIN_595_SER    4                 // ніжка 14, дані
 #define PIN_595_SRCLK  5                 // ніжка 11, такт
 #define PIN_595_RCLK   6                 // ніжка 12, защіпка
