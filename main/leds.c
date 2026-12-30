@@ -23,6 +23,7 @@ enum { FX_WAVE, FX_CHASE, FX_TWINKLE, FX_BREATHE, FX_OFF, FX_CUSTOM, FX_COUNT };
 static const char *const NAME[FX_COUNT] = {"Хвиля", "Біжучий вогник", "Мерехтіння", "Дихання", "Вимкнено", "Свій візерунок"};
 static atomic_int s_identify = -1;   // світлодіод, який просять показати
 static atomic_bool s_party;
+static atomic_int s_sparkle;         // скільки кадрів мерехтіння лишилося
 
 // level 0..1. Око бачить яскравість нелінійно, тому підносимо до степеня 2,2.
 static void set_led(int i, float level, int brightness)
@@ -66,7 +67,10 @@ static void leds_task(void *arg)
             continue;
         }
 
-        if (atomic_load(&s_party)) {
+        bool sparkle = atomic_load(&s_sparkle) > 0;
+        if (sparkle) atomic_fetch_sub(&s_sparkle, 1);
+
+        if (atomic_load(&s_party) || sparkle) {
             if (t % 3 == 0) glow[rand() % N] = 1;
             for (int i = 0; i < N; i++) level[i] = glow[i];
         } else if (set.effect == FX_OFF) {
@@ -143,4 +147,5 @@ void leds_start(void) { xTaskCreate(leds_task, "leds", 3072, NULL, 4, NULL); }
 int leds_effect_count(void) { return FX_COUNT; }
 const char *leds_effect_name(int effect) { return NAME[effect]; }
 void leds_identify(int led) { if (led >= 0 && led < N) atomic_store(&s_identify, led); }
+void leds_sparkle(void) { atomic_store(&s_sparkle, 50); }
 void leds_party(bool on) { atomic_store(&s_party, on); }

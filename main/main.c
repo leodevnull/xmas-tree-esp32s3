@@ -30,6 +30,7 @@
 #include "music.h"
 #include "net.h"
 #include "scenes.h"
+#include "star.h"
 #include "store.h"
 #include "web.h"
 #include "weblog.h"
@@ -181,6 +182,7 @@ void app_main(void)
     }
     leds_start();
     buttons_init();
+    star_init();
     net_init();
     web_init();
 
@@ -246,6 +248,14 @@ void app_main(void)
                 toast_until = frame + TOAST_FRAMES;
                 break;
             }
+            case EV_STAR:
+                leds_sparkle();
+                if (m.left_s <= 60) break;  // останню хвилину відлік не перекриваємо
+                if (!music_playing()) music_play_text("star:d=16,o=6,b=160:c,e,g,8c7,g,4c7");
+                scene_new_fortune();
+                screen = SCREEN_FORTUNE;
+                toast = NULL;
+                break;
             case EV_REHEARSAL:
                 party = true;
                 party_until = frame + PARTY_FRAMES;
