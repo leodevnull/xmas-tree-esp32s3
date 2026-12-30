@@ -27,6 +27,7 @@
 #include "freertos/task.h"
 #include "gfx.h"
 #include "leds.h"
+#include "light.h"
 #include "music.h"
 #include "net.h"
 #include "scenes.h"
@@ -43,6 +44,7 @@ static const char *TAG = "yalynka";
 
 // ==================== Дисплей ====================
 static esp_lcd_panel_handle_t s_panel;  // NULL, якщо дисплей не знайдено
+static esp_lcd_panel_io_handle_t s_io;
 
 static void oled_init(void)
 {
@@ -66,7 +68,6 @@ static void oled_init(void)
     }
     ESP_LOGI(TAG, "Дисплей знайдено за адресою 0x%02X", addr);
 
-    esp_lcd_panel_io_handle_t io;
     esp_lcd_panel_io_i2c_config_t io_cfg = {
         .dev_addr = addr,
         .scl_speed_hz = 400 * 1000,
@@ -75,14 +76,14 @@ static void oled_init(void)
         .lcd_cmd_bits = 8,
         .lcd_param_bits = 8,
     };
-    ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(bus, &io_cfg, &io));
+    ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(bus, &io_cfg, &s_io));
     esp_lcd_panel_ssd1306_config_t vendor = {.height = SCR_H};
     esp_lcd_panel_dev_config_t cfg = {
         .reset_gpio_num = GPIO_NUM_NC,
         .bits_per_pixel = 1,
         .vendor_config = &vendor,
     };
-    ESP_ERROR_CHECK(esp_lcd_new_panel_ssd1306(io, &cfg, &s_panel));
+    ESP_ERROR_CHECK(esp_lcd_new_panel_ssd1306(s_io, &cfg, &s_panel));
     ESP_ERROR_CHECK(esp_lcd_panel_reset(s_panel));
     ESP_ERROR_CHECK(esp_lcd_panel_init(s_panel));
     ESP_ERROR_CHECK(esp_lcd_panel_mirror(s_panel, !OLED_FLIP, !OLED_FLIP));
@@ -107,6 +108,10 @@ static void oled_show(void)
     memcpy(s_shot, gfx_buf, sizeof(s_shot));
     taskEXIT_CRITICAL(&s_shot_lock);
     if (!s_panel) return;
+    static int contrast = 0x7F;  // з таким контрастом SSD1306 вмикається
+    int want = 0x7F * light_dim() * light_dim() / 10000;
+    if (want < 1) want = 1;
+    if (want != contrast && esp_lcd_panel_io_tx_param(s_io, 0x81, (uint8_t[]){want}, 1) == ESP_OK) contrast = want;
     // Поганий контакт на макетці не повинен перезавантажувати плату: лише попереджаємо
     if (esp_lcd_panel_draw_bitmap(s_panel, 0, 0, SCR_W, SCR_H, gfx_buf) != ESP_OK)
         ESP_LOGW(TAG, "Кадр не передано, перевірте дроти дисплея");
@@ -183,6 +188,7 @@ void app_main(void)
     leds_start();
     buttons_init();
     star_init();
+    light_init();
     net_init();
     web_init();
 
@@ -215,6 +221,7 @@ void app_main(void)
 
         event_t e;
         while (xQueueReceive(s_events, &e, 0) == pdTRUE) {
+            if (party && e == EV_GESTURE) continue;  // оплески й тіні свято не зупиняють
             if (party) {  // будь-яка кнопка завершує святкування
                 party = false;
                 party_until = 0;
@@ -239,6 +246,7 @@ void app_main(void)
                 }
                 toast_until = frame + TOAST_FRAMES;
                 break;
+            case EV_GESTURE:
             case EV_LEDS: {
                 settings_t set;
                 store_get(&set);

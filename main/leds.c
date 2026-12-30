@@ -11,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "hc595.h"
+#include "light.h"
 #include "music.h"
 #include "store.h"
 
@@ -67,6 +68,12 @@ static void leds_task(void *arg)
             continue;
         }
 
+        // Свято завжди на повну, решта ефектів у темряві тьмяніють, але не гаснуть зовсім
+        int bright = set.brightness;
+        if (!atomic_load(&s_party) && bright > 0) {
+            bright = bright * light_dim() / 100;
+            if (bright < 1) bright = 1;
+        }
         bool sparkle = atomic_load(&s_sparkle) > 0;
         if (sparkle) atomic_fetch_sub(&s_sparkle, 1);
 
@@ -98,7 +105,7 @@ static void leds_task(void *arg)
         } else {  // FX_BREATHE
             for (int i = 0; i < N; i++) level[i] = 0.55f - 0.45f * cosf(phase);
         }
-        for (int i = 0; i < N; i++) set_led(i, level[i], set.brightness);
+        for (int i = 0; i < N; i++) set_led(i, level[i], bright);
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(20));
     }
 }
