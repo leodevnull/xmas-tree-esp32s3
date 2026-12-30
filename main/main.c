@@ -28,6 +28,7 @@
 #include "gfx.h"
 #include "leds.h"
 #include "light.h"
+#include "mic.h"
 #include "music.h"
 #include "net.h"
 #include "scenes.h"
@@ -189,6 +190,7 @@ void app_main(void)
     buttons_init();
     star_init();
     light_init();
+    mic_init();
     net_init();
     web_init();
 

@@ -50,6 +50,14 @@
 #define WAVE_DROP_PCT  35    // помах: на скільки % має впасти світло
 #define WAVE_MIN_LIGHT 300   // у темряві помахів не шукаємо
 
+#define USE_MIC        1     // мікрофон INMP441: VDD -> 3V3, GND і L/R -> GND
+#define PIN_MIC_WS     17
+#define PIN_MIC_SCK    18
+#define PIN_MIC_SD     14
+#define CLAP_MIN_PCT   4     // оплеск: найменша гучність, % від найбільшої. Не чує = зменште
+#define CLAP_RATIO     5     // у скільки разів оплеск гучніший за середній шум
+#define MIC_QUIET      15    // тиша для гірлянди: більше число = слабкі звуки не світять
+
 // ---------- Смаки (гучність і яскравість початкові, далі їх міняє веб-сторінка) ----------
 #define PIEZO_VOLUME   100   // 1..100
 #define LED_BRIGHTNESS 100   // 1..100

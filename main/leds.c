@@ -12,6 +12,7 @@
 #include "freertos/task.h"
 #include "hc595.h"
 #include "light.h"
+#include "mic.h"
 #include "music.h"
 #include "store.h"
 
@@ -20,8 +21,19 @@
 static const int s_pin[N] = PIN_LEDS;
 #endif
 
-enum { FX_WAVE, FX_CHASE, FX_TWINKLE, FX_BREATHE, FX_OFF, FX_CUSTOM, FX_COUNT };
-static const char *const NAME[FX_COUNT] = {"Хвиля", "Біжучий вогник", "Мерехтіння", "Дихання", "Вимкнено", "Свій візерунок"};
+// Нові ефекти додаємо лише в кінець: у флеші збережено номер вибраного
+enum {
+    FX_WAVE, FX_CHASE, FX_TWINKLE, FX_BREATHE, FX_OFF, FX_CUSTOM,
+#if USE_MIC
+    FX_ROOM,
+#endif
+    FX_COUNT
+};
+static const char *const NAME[FX_COUNT] = {"Хвиля", "Біжучий вогник", "Мерехтіння", "Дихання", "Вимкнено", "Свій візерунок",
+#if USE_MIC
+    "Під музику кімнати",
+#endif
+};
 static atomic_int s_identify = -1;   // світлодіод, який просять показати
 static atomic_bool s_party;
 static atomic_int s_sparkle;         // скільки кадрів мерехтіння лишилося
@@ -102,6 +114,14 @@ static void leds_task(void *arg)
                 if (mask >> i & 1) glow[i] = 1;
                 level[i] = glow[i];
             }
+#if USE_MIC
+        } else if (set.effect == FX_ROOM) {  // кожен світлодіод слухає свої частоти: перший баси, останній високі
+            for (int i = 0; i < N; i++) {
+                float l = mic_level(i);
+                if (l > glow[i]) glow[i] = l;
+                level[i] = glow[i];
+            }
+#endif
         } else {  // FX_BREATHE
             for (int i = 0; i < N; i++) level[i] = 0.55f - 0.45f * cosf(phase);
         }
@@ -152,6 +172,7 @@ void leds_self_test(void)
 
 void leds_start(void) { xTaskCreate(leds_task, "leds", 3072, NULL, 4, NULL); }
 int leds_effect_count(void) { return FX_COUNT; }
+int leds_effect_custom(void) { return FX_CUSTOM; }
 const char *leds_effect_name(int effect) { return NAME[effect]; }
 void leds_identify(int led) { if (led >= 0 && led < N) atomic_store(&s_identify, led); }
 void leds_sparkle(void) { atomic_store(&s_sparkle, 50); }

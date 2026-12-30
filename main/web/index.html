@@ -226,7 +226,7 @@ $('#addFortune').onclick = () => { S.fortunes.push(['', '', '']); mark('fortunes
 $('#stepAdd').onclick = () => { S.settings.pattern.push(0); drawGrid(); };
 $('#stepDel').onclick = () => { S.settings.pattern.pop(); drawGrid(); };
 $('#savePattern').onclick = async () => {
-  const effect = S.effects.length - 1;  // «Свій візерунок» завжди останній
+  const effect = S.custom;  // номер «Свого візерунка»
   if (await post('settings', {pattern: S.settings.pattern, effect}, 'Візерунок увімкнено')) { S.settings.effect = effect; drawSettings(); }
 };
 $('#showPass').onchange = e => $('#wifiForm').password.type = e.target.checked ? 'text' : 'password';

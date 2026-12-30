@@ -35,3 +35,42 @@ bool wave_feed(wave_t *w, float v, int dt_ms, int min_light, int drop_pct)
     w->slow += (v - w->slow) * dt_ms / (WAVE_TAU_MS + dt_ms);
     return false;
 }
+
+#define CLAP_GAP_MIN 150
+#define CLAP_GAP_MAX 600
+#define CLAP_LEN_MAX 120    // довший звук це не оплеск
+#define CLAP_TAU_MS  300.0f
+
+void clap_reset(clap_t *c) { *c = (clap_t){0}; }
+
+bool clap_feed(clap_t *c, float peak, int dt_ms, float min_peak, float ratio)
+{
+    if (!c->started) {
+        c->avg = peak;
+        c->started = true;
+    }
+    if (c->since_ms < 10000) c->since_ms += dt_ms;
+
+    bool loud = c->loud_ms > 0;
+    if (!loud && peak > min_peak && peak > c->avg * ratio) {  // початок різкого звуку
+        if (c->count > 0 && c->since_ms < CLAP_GAP_MIN) c->bad = true;  // тріск, а не оплески
+        c->count++;
+        c->since_ms = 0;
+        c->loud_ms = dt_ms;
+    } else if (loud) {
+        c->loud_ms += dt_ms;
+        if (c->loud_ms > CLAP_LEN_MAX) c->bad = true;
+        if (peak < min_peak || peak < c->avg * ratio / 2) c->loud_ms = 0;
+    }
+    // Самі оплески середнього майже не змінюють, а суцільний шум змінює швидко
+    float v = peak < min_peak * 2 ? peak : min_peak * 2;
+    c->avg += (v - c->avg) * dt_ms / (CLAP_TAU_MS + dt_ms);
+
+    if (c->count > 0 && c->loud_ms == 0 && c->since_ms > CLAP_GAP_MAX) {  // серія закінчилася
+        bool twice = c->count == 2 && !c->bad;
+        c->count = 0;
+        c->bad = false;
+        return twice;
+    }
+    return false;
+}

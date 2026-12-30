@@ -181,6 +181,7 @@ static esp_err_t get_state(httpd_req_t *req)
     cJSON_AddNumberToObject(max, "fortunes", MAX_FORTUNES);
     cJSON_AddNumberToObject(max, "steps", MAX_STEPS);
     cJSON_AddNumberToObject(max, "leds", LED_COUNT);
+    cJSON_AddNumberToObject(json, "custom", leds_effect_custom());
     cJSON_AddNumberToObject(max, "rtttl", sizeof(((song_t *)0)->rtttl) - 1);
 
     net_info_t net;
