@@ -14,6 +14,7 @@ bool gfx_get(int x, int y);
 void gfx_hline(int x0, int x1, int y, bool on);
 void gfx_rect(int x, int y, int w, int h, bool on);        // залитий
 void gfx_frame(int x, int y, int w, int h);                // лише контур
+const uint8_t *gfx_glyph(const char **utf8);              // 10 рядків наступної літери, біт 5 ліворуч
 int  gfx_text_width(const char *utf8);                     // у пікселях
 void gfx_text(int x, int y, const char *utf8);             // 6×10, ASCII + українська
 void gfx_text_center(int cx, int y, const char *utf8);

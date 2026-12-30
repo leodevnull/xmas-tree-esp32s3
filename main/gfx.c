@@ -66,6 +66,8 @@ static int next_glyph(const char **s)
     return '?' - 32;
 }
 
+const uint8_t *gfx_glyph(const char **s) { return FONT6X10[next_glyph(s)]; }
+
 int gfx_text_width(const char *s)
 {
     int n = 0;

@@ -70,6 +70,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}dt{color:va
   <button id="addFortune">Додати передбачення</button>
   <div class="save" id="saveFortunes" hidden><button class="main">Зберегти передбачення</button><button>Скасувати</button></div>
 </section>
+<section id="greet" data-tab="Привітання" hidden>
+  <div><p style="margin-top:0">Гості пишуть привітання на сторінці <a href="/privit" style="color:inherit">/privit</a>. QR-код на неї показує кольоровий екран.</p>
+  <div class="row"><button id="greetReload">Оновити</button><button class="bad push" id="greetClear">Видалити всі</button></div></div>
+  <section id="greetings"></section>
+</section>
 <section id="wifi" data-tab="Wi-Fi" hidden>
   <div><h2>Домашня мережа</h2><form id="wifiForm">
   <label><span>Назва (лише 2,4 ГГц)</span><input name="ssid" maxlength="32" required autocapitalize="off" autocomplete="off"></label>
@@ -183,6 +188,18 @@ function drawGrid() {
   $('#stepDel').disabled = p.length <= 1;
 }
 
+async function drawGreetings() {
+  if (!S?.max.greetings) return;
+  try {
+    const list = await (await fetch('/api/greetings', {signal: AbortSignal.timeout(10000)})).json();
+    $('#greetClear').disabled = !list.length;
+    // Текст від гостей лише через textContent: HTML у ньому не спрацює
+    $('#greetings').replaceChildren(...list.reverse().map(g => el('div', {}, el('b', {textContent: g.to ? `Для: ${g.to}` : 'Для всіх'}),
+      el('p', {textContent: g.text, style: 'overflow-wrap:anywhere'}), el('div', {className: 'row'}, el('span', {className: 'mute', textContent: `Від: ${g.from}`}),
+        el('button', {className: 'bad push', textContent: 'Видалити', onclick: async () => { if (await post('greetings', {delete: g.id}, 'Видалено')) drawGreetings(); }})))));
+    if (!list.length) $('#greetings').append(el('p', {className: 'mute', textContent: 'Привітань ще немає.'}));
+  } catch { say('Плата не відповідає', true); }
+}
 async function load() {
   const r = await fetch('/api/state', {signal: AbortSignal.timeout(10000)});
   if (!r.ok) throw Error(await r.text());
@@ -190,6 +207,8 @@ async function load() {
   mark('songs', false); mark('fortunes', false);
   drawSongs(); drawFortunes(); drawSettings(); drawGrid(); drawLedTest();
   $('#wifiForm').ssid.value = S.ssid;
+  $('#tabs [data-id=greet]').hidden = !S.max.greetings;
+  if (tab == 'greet') S.max.greetings ? drawGreetings() : show('music');
 }
 async function reload(what, draw) {  // скасувати зміни лише в одному списку
   try {
@@ -236,8 +255,12 @@ $('#wifiForm').onsubmit = e => {
 };
 const drawLedTest = () => $('#ledTest').replaceChildren(...[...Array(S.max.leds).keys()].map(led => el('button', {textContent: led + 1, aria: {label: `Засвітити світлодіод ${led + 1}`},
   onclick: () => post('action', {do: 'led', led})})));
+$('#greetReload').onclick = drawGreetings;
+$('#greetClear').onclick = async () => {
+  if (confirm('Видалити всі привітання?') && await post('greetings', {clear: true}, 'Видалено')) drawGreetings();
+};
 $('#erase').onclick = () => {
-  if (confirm('Стерти мелодії, передбачення, налаштування вогнів і Wi-Fi? Повернуться значення з прошивки.'))
+  if (confirm('Стерти мелодії, передбачення, привітання, налаштування вогнів і Wi-Fi? Повернуться значення з прошивки.'))
     post('action', {do: 'erase'}, 'Стерто, плата перезавантажується');
 };
 $('#copyLog').onclick = async () => {
@@ -292,6 +315,7 @@ function show(id) {
     if (b.dataset.id == id) b.scrollIntoView({block: 'nearest', inline: 'center'});
   });
   history.replaceState(null, '', '#' + id);
+  if (id == 'greet') drawGreetings();
 }
 $('#tabs').append(...$$('main>section').map(s => {
   s.setAttribute('role', 'tabpanel');

@@ -26,6 +26,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "gfx.h"
+#include "lcd.h"
 #include "leds.h"
 #include "light.h"
 #include "mic.h"
@@ -192,6 +193,7 @@ void app_main(void)
     light_init();
     mic_init();
     net_init();
+    lcd_init();
     web_init();
 
     screen_t screen = SCREEN_TREE;
@@ -223,7 +225,7 @@ void app_main(void)
 
         event_t e;
         while (xQueueReceive(s_events, &e, 0) == pdTRUE) {
-            if (party && e == EV_GESTURE) continue;  // оплески й тіні свято не зупиняють
+            if (party && (e == EV_GESTURE || e == EV_GREETING)) continue;  // оплески, тіні й гості свято не зупиняють
             if (party) {  // будь-яка кнопка завершує святкування
                 party = false;
                 party_until = 0;
@@ -258,6 +260,10 @@ void app_main(void)
                 toast_until = frame + TOAST_FRAMES;
                 break;
             }
+            case EV_GREETING:  // саме привітання показує кольоровий дисплей
+                leds_sparkle();
+                if (m.left_s > 60 && !music_playing()) music_play_text("hi:d=16,o=6,b=140:g,8c7,e7,4g7");
+                break;
             case EV_STAR:
                 leds_sparkle();
                 if (m.left_s <= 60) break;  // останню хвилину відлік не перекриваємо

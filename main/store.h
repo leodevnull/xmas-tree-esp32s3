@@ -7,6 +7,9 @@
 #define MAX_SONGS     20
 #define MAX_FORTUNES  64
 #define MAX_STEPS     16
+#define MAX_GREETINGS 20
+#define NAME_CHARS    20   // ім'я в привітанні
+#define GREET_CHARS   120
 #define TITLE_CHARS   19   // стільки літер уміщується на екрані
 #define FORTUNE_CHARS 20
 
@@ -17,6 +20,13 @@ typedef struct {
 } song_t;
 
 typedef struct { char line[3][FORTUNE_CHARS * 2 + 1]; } fortune_t;
+
+typedef struct {
+    int  id;                       // росте з кожним новим
+    char from[NAME_CHARS * 2 + 1];
+    char to[NAME_CHARS * 2 + 1];   // порожньо = для всіх
+    char text[GREET_CHARS * 2 + 1];
+} greeting_t;
 
 typedef struct {
     uint8_t  volume;               // 0..100
@@ -40,6 +50,13 @@ bool store_set_songs(const song_t *list, int n);
 int  store_fortune_count(void);
 bool store_fortune(int i, fortune_t *out);
 bool store_set_fortunes(const fortune_t *list, int n);
+
+// Привітання гостей, від найстарішого. Коли місця немає, найстаріше зникає.
+int  store_greeting_count(void);
+bool store_greeting(int i, greeting_t *out);
+bool store_greeting_by_id(int id, greeting_t *out);
+bool store_add_greeting(greeting_t *g);   // заповнює g->id; false, якщо не записалося у флеш
+bool store_delete_greeting(int id);       // 0 = усі
 
 // Wi-Fi: збережене через веб має перевагу над secrets.h
 void store_wifi(char ssid[33], char password[65]);

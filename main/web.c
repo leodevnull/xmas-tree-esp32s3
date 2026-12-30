@@ -3,6 +3,10 @@
 // GET  /api/status  стан плати
 // GET  /api/log     журнал, ?from=N продовжує з місця X-Log-Next
 // GET  /api/frame   кадр екрана: 1024 байти у форматі SSD1306
+// GET  /privit      сторінка для гостей (web/privit.html)
+// GET  /api/greetings  збережені привітання
+// POST /api/greeting   нове привітання від гостя
+// POST /api/greetings  видалити: {"delete": номер} або {"clear": true}
 // POST /api/settings, /api/songs, /api/fortunes, /api/wifi, /api/action
 //
 // POST вимагає заголовка X-Yalynka: чужий сайт у браузері не може його додати,
@@ -26,11 +30,13 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "gfx.h"
+#include "lcd.h"
 #include "leds.h"
 #include "music.h"
 #include "net.h"
 #include "rtttl.h"
 #include "store.h"
+#include "text.h"
 #include "weblog.h"
 
 #define MAX_BODY (40 * 1024)
@@ -67,13 +73,13 @@ static esp_err_t send_json(httpd_req_t *req, cJSON *json)
 }
 
 // Тіло запиту як JSON. NULL: відповідь із помилкою вже надіслано.
-static cJSON *read_json(httpd_req_t *req)
+static cJSON *read_json_max(httpd_req_t *req, size_t max)
 {
     if (httpd_req_get_hdr_value_len(req, "X-Yalynka") == 0) {
         fail(req, "403 Forbidden", "Потрібен заголовок X-Yalynka");
         return NULL;
     }
-    if (req->content_len == 0 || req->content_len > MAX_BODY) {
+    if (req->content_len == 0 || req->content_len > max) {
         BAD(req, "Порожній або завеликий запит");
         return NULL;
     }
@@ -100,6 +106,8 @@ static cJSON *read_json(httpd_req_t *req)
     if (!json) BAD(req, "Це не JSON");
     return json;
 }
+
+static cJSON *read_json(httpd_req_t *req) { return read_json_max(req, MAX_BODY); }
 
 // Текст, що вміститься на екрані. Довжину рахуємо в літерах, а не в байтах.
 static bool copy_text(const cJSON *item, char *out, size_t size, int max_chars)
@@ -181,6 +189,7 @@ static esp_err_t get_state(httpd_req_t *req)
     cJSON_AddNumberToObject(max, "fortunes", MAX_FORTUNES);
     cJSON_AddNumberToObject(max, "steps", MAX_STEPS);
     cJSON_AddNumberToObject(max, "leds", LED_COUNT);
+    cJSON_AddNumberToObject(max, "greetings", USE_LCD ? MAX_GREETINGS : 0);
     cJSON_AddNumberToObject(json, "custom", leds_effect_custom());
     cJSON_AddNumberToObject(max, "rtttl", sizeof(((song_t *)0)->rtttl) - 1);
 
@@ -407,11 +416,75 @@ static esp_err_t post_action(httpd_req_t *req)
     return error ? BAD(req, error) : httpd_resp_sendstr(req, "ok");
 }
 
+#if USE_LCD
+// ==================== Привітання гостей ====================
+extern const char privit_start[] asm("_binary_privit_html_start");
+extern const char privit_end[] asm("_binary_privit_html_end");
+
+static esp_err_t get_privit(httpd_req_t *req)
+{
+    httpd_resp_set_type(req, "text/html; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    return httpd_resp_send(req, privit_start, privit_end - privit_start);
+}
+
+static esp_err_t get_greetings(httpd_req_t *req)
+{
+    cJSON *json = cJSON_CreateArray();
+    greeting_t g;
+    for (int i = 0; store_greeting(i, &g); i++) {
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddNumberToObject(o, "id", g.id);
+        cJSON_AddStringToObject(o, "from", g.from);
+        cJSON_AddStringToObject(o, "to", g.to);
+        cJSON_AddStringToObject(o, "text", g.text);
+        cJSON_AddItemToArray(json, o);
+    }
+    return send_json(req, json);
+}
+
+static esp_err_t post_greeting(httpd_req_t *req)
+{
+    static int64_t next_us;  // запити обробляє одна задача
+    cJSON *json = read_json_max(req, 2048);
+    if (!json) return ESP_OK;
+    const char *from = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(json, "from"));
+    const char *to = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(json, "to"));
+    const char *body = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(json, "text"));
+    greeting_t g = {0};
+    int from_len = text_clean(g.from, sizeof(g.from), from ? from : "", NAME_CHARS);
+    int body_len = text_clean(g.text, sizeof(g.text), body ? body : "", GREET_CHARS);
+    text_clean(g.to, sizeof(g.to), to ? to : "", NAME_CHARS);
+    cJSON_Delete(json);
+    if (!from_len) return BAD(req, "Напишіть, від кого привітання");
+    if (!body_len) return BAD(req, "Напишіть саме привітання");
+    int64_t now = esp_timer_get_time();
+    if (now < next_us) return fail(req, "429 Too Many Requests", "Хтось щойно надіслав привітання. Спробуйте за кілька секунд");
+    next_us = now + 3 * 1000 * 1000;
+    bool ok = store_add_greeting(&g);
+    lcd_greeting(g.id);
+    app_post(EV_GREETING);
+    return saved(req, ok);
+}
+
+static esp_err_t post_greetings(httpd_req_t *req)
+{
+    cJSON *json = read_json_max(req, 256);
+    if (!json) return ESP_OK;
+    int id = 0;
+    bool ok = read_int(json, "delete", 1, INT32_MAX, &id);
+    bool clear = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(json, "clear"));
+    cJSON_Delete(json);
+    if (!ok || (!id && !clear)) return BAD(req, "Немає такого привітання");
+    return saved(req, store_delete_greeting(clear ? 0 : id));
+}
+#endif
+
 void web_init(void)
 {
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.stack_size = 8192;
-    cfg.max_uri_handlers = 10;
+    cfg.max_uri_handlers = 14;
     cfg.lru_purge_enable = true;  // браузери тримають зайві з'єднання, найстаріші закриваємо
     httpd_handle_t server;
     esp_err_t err = httpd_start(&server, &cfg);
@@ -430,6 +503,12 @@ void web_init(void)
         {.uri = "/api/fortunes", .method = HTTP_POST, .handler = post_fortunes},
         {.uri = "/api/wifi", .method = HTTP_POST, .handler = post_wifi},
         {.uri = "/api/action", .method = HTTP_POST, .handler = post_action},
+#if USE_LCD
+        {.uri = "/privit", .method = HTTP_GET, .handler = get_privit},
+        {.uri = "/api/greetings", .method = HTTP_GET, .handler = get_greetings},
+        {.uri = "/api/greeting", .method = HTTP_POST, .handler = post_greeting},
+        {.uri = "/api/greetings", .method = HTTP_POST, .handler = post_greetings},
+#endif
     };
     for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++)
         ESP_ERROR_CHECK(httpd_register_uri_handler(server, &routes[i]));

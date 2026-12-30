@@ -24,7 +24,8 @@ static bool s_ready;              // флеш доступний
 static settings_t s_set;
 static song_t s_song[MAX_SONGS];
 static fortune_t s_fortune[MAX_FORTUNES];
-static int s_songs, s_fortunes;
+static greeting_t s_greeting[MAX_GREETINGS];
+static int s_songs, s_fortunes, s_greetings;
 
 static void lock(void) { xSemaphoreTake(s_lock, portMAX_DELAY); }
 static void unlock(void) { xSemaphoreGive(s_lock); }
@@ -87,6 +88,8 @@ void store_init(void)
             for (int l = 0; l < 3; l++)
                 strlcpy(s_fortune[s_fortunes].line[l], DEFAULT_FORTUNES[s_fortunes][l], sizeof(s_fortune->line[l]));
     }
+
+    s_greetings = load("greetings", s_greeting, sizeof(greeting_t), MAX_GREETINGS);
 }
 
 void store_get(settings_t *out)
@@ -164,6 +167,70 @@ bool store_set_fortunes(const fortune_t *list, int n)
     s_fortunes = n;
     unlock();
     return save("fortunes", list, n * sizeof(fortune_t));
+}
+
+int store_greeting_count(void)
+{
+    lock();
+    int n = s_greetings;
+    unlock();
+    return n;
+}
+
+bool store_greeting(int i, greeting_t *out)
+{
+    lock();
+    bool ok = i >= 0 && i < s_greetings;
+    if (ok) *out = s_greeting[i];
+    unlock();
+    return ok;
+}
+
+bool store_greeting_by_id(int id, greeting_t *out)
+{
+    bool ok = false;
+    lock();
+    for (int i = 0; i < s_greetings && !ok; i++)
+        if (s_greeting[i].id == id) {
+            *out = s_greeting[i];
+            ok = true;
+        }
+    unlock();
+    return ok;
+}
+
+// Змінює список лише задача веб-сервера, тому писати у флеш можна вже без замка
+static bool save_greetings(void)
+{
+    if (s_greetings) return save("greetings", s_greeting, s_greetings * sizeof(greeting_t));
+    if (!s_ready) return false;
+    esp_err_t err = nvs_erase_key(s_nvs, "greetings");
+    if (err == ESP_ERR_NVS_NOT_FOUND) return true;
+    return err == ESP_OK && nvs_commit(s_nvs) == ESP_OK;
+}
+
+bool store_add_greeting(greeting_t *g)
+{
+    lock();
+    g->id = s_greetings ? s_greeting[s_greetings - 1].id + 1 : 1;
+    if (s_greetings == MAX_GREETINGS) {
+        memmove(s_greeting, s_greeting + 1, (MAX_GREETINGS - 1) * sizeof(greeting_t));
+        s_greetings--;
+    }
+    s_greeting[s_greetings++] = *g;
+    unlock();
+    return save_greetings();
+}
+
+bool store_delete_greeting(int id)
+{
+    lock();
+    int n = 0;
+    for (int i = 0; i < s_greetings; i++)
+        if (id && s_greeting[i].id != id) s_greeting[n++] = s_greeting[i];
+    s_greetings = n;
+    unlock();
+    return save_greetings();
 }
 
 // Назва й пароль одним записом, щоб не лишилася половина від старої мережі

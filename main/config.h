@@ -58,6 +58,19 @@
 #define CLAP_RATIO     5     // у скільки разів оплеск гучніший за середній шум
 #define MIC_QUIET      15    // тиша для гірлянди: більше число = слабкі звуки не світять
 
+#define USE_LCD        1     // кольоровий дисплей ST7735 1,8" 128x160 для привітань, VCC -> 3V3
+#define PIN_LCD_SCK    21
+#define PIN_LCD_SDA    47
+#define PIN_LCD_DC     40    // на платі дисплея може бути підписано A0
+#define PIN_LCD_RST    39
+#define PIN_LCD_CS     41
+#define PIN_LCD_BL     42    // підсвітка, підписано LED або BL
+#define LCD_FLIP       0     // 1, якщо картинка догори дриґом
+#define LCD_BGR        0     // 1, якщо червоне й синє переплутані
+#define LCD_INVERT     0     // 1, якщо кольори як на негативі
+#define LCD_GAP_X      0     // якщо по краях смужка сміття, спробуйте X 2 і Y 1
+#define LCD_GAP_Y      0
+
 // ---------- Смаки (гучність і яскравість початкові, далі їх міняє веб-сторінка) ----------
 #define PIEZO_VOLUME   100   // 1..100
 #define LED_BRIGHTNESS 100   // 1..100
