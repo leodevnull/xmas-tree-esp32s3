@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "driver/spi_master.h"
 #include "esp_check.h"
@@ -269,12 +270,15 @@ static esp_err_t setup(void)
         .max_transfer_sz = W * STRIP * sizeof(uint16_t),
     };
     ESP_RETURN_ON_ERROR(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO), TAG, "spi");
+    // На довгих дротах різкі фронти дають зайві такти, і рядки зсуваються. Слабший вихід їх згладжує
+    ESP_RETURN_ON_ERROR(gpio_set_drive_capability(PIN_LCD_SCK, GPIO_DRIVE_CAP_1), TAG, "sck");
+    ESP_RETURN_ON_ERROR(gpio_set_drive_capability(PIN_LCD_SDA, GPIO_DRIVE_CAP_1), TAG, "sda");
     esp_lcd_panel_io_handle_t io;
     esp_lcd_panel_io_spi_config_t io_cfg = {
         .cs_gpio_num = PIN_LCD_CS,
         .dc_gpio_num = PIN_LCD_DC,
         .spi_mode = 0,
-        .pclk_hz = 20 * 1000 * 1000,
+        .pclk_hz = LCD_MHZ * 1000 * 1000,
         .trans_queue_depth = 4,
         .on_color_trans_done = on_sent,
         .lcd_cmd_bits = 8,
