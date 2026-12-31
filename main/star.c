@@ -1,5 +1,5 @@
 // ESP32-S3 сам міряє ємність піна: коли до фольги торкається людина, вона зростає.
-// Базовий рівень запам'ятовується під час запуску, далі мікросхема підлаштовує його сама.
+// Базовий рівень ведемо самі: апаратний після дотику хвилинами не повертається до норми.
 #include "star.h"
 
 #include "config.h"
@@ -12,47 +12,67 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#define COOLDOWN_MS 1000
+#define STEP_MS        20
+#define BUTTON_REST_MS 500
+#define RELEASE_MS     400   // контакт із фольгою мерехтить, коротший розрив це ще той самий дотик
+#define STUCK_MS       5000
+#define BASE_UP_MS     3000  // базовий рівень росте повільно, щоб не з'їсти дотик,
+#define BASE_DOWN_MS   300   // а падає швидко: без пальця ємність менша
 
 static const char *TAG = "star";
 static touch_sensor_handle_t s_sens;
 static touch_channel_handle_t s_chan;
-static TaskHandle_t s_task;
 
-static bool on_active(touch_sensor_handle_t sens, const touch_active_event_data_t *e, void *ctx)
-{
-    BaseType_t woken = pdFALSE;
-    vTaskNotifyGiveFromISR(s_task, &woken);
-    return woken == pdTRUE;
-}
+static float s_base;
 
 // На скільки десятих відсотка ємність зараз більша за базову
 static int excess(void)
 {
-    uint32_t now = 0, base = 0;
-    if (touch_channel_read_data(s_chan, TOUCH_CHAN_DATA_TYPE_SMOOTH, &now) != ESP_OK ||
-        touch_channel_read_data(s_chan, TOUCH_CHAN_DATA_TYPE_BENCHMARK, &base) != ESP_OK || !base) return 0;
-    return (int)(((int64_t)now - base) * 1000 / base);
+    uint32_t now = 0;
+    if (touch_channel_read_data(s_chan, TOUCH_CHAN_DATA_TYPE_SMOOTH, &now) != ESP_OK || !now) return 0;
+    if (s_base <= 0) s_base = now;
+    int x = (int)((now - s_base) * 1000 / s_base);
+    if (x < STAR_THRESHOLD * 10) s_base += (now - s_base) * STEP_MS / (now < s_base ? BASE_DOWN_MS : BASE_UP_MS);
+    return x;
 }
 
 static void star_task(void *arg)
 {
     TickType_t last_hint = 0;
+    int held = 0, peak = 0;   // скільки мс триває дотик і його найбільша сила
+    int away = 0;             // скільки мс зірки не торкаються
+    bool done = false;        // цей дотик уже враховано або відкинуто, чекаємо, доки відпустять
     while (1) {
-        if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100))) {
-            int x = excess();
-            ESP_LOGI(TAG, "Дотик до зірки: +%d.%d %%", x / 10, x % 10);
-            app_post(EV_STAR);
-            vTaskDelay(pdMS_TO_TICKS(COOLDOWN_MS));
-            ulTaskNotifyTake(pdTRUE, 0);  // дотики під час паузи не рахуємо
+        vTaskDelay(pdMS_TO_TICKS(STEP_MS));
+        int x = excess();
+        // Палець на кнопці чи її дроті зсуває ємність і тут, тож такий дотик відкидаємо до відпускання
+        if (app_buttons_quiet_ms() < BUTTON_REST_MS) done = true;
+
+        if (x >= STAR_THRESHOLD * 10) {
+            held += STEP_MS;
+            away = 0;
+            if (x > peak) peak = x;
+            if (!done && held >= STAR_HOLD_MS) {
+                done = true;
+                ESP_LOGI(TAG, "Дотик до зірки: +%d.%d %%", peak / 10, peak % 10);
+                app_post(EV_STAR);
+            }
+            if (held >= STUCK_MS) {  // так довго не торкаються: змінився базовий рівень
+                ESP_LOGW(TAG, "Зірка «натиснута» вже %d с, беру новий базовий рівень", STUCK_MS / 1000);
+                s_base = 0;  // наступний замір стане базовим
+                held = 0;
+            }
             continue;
         }
-        // Підказка для налаштування: дотик помітний, але до порога не дотягує
-        int x = excess();
-        if (x >= 10 && x < STAR_THRESHOLD * 10 && xTaskGetTickCount() - last_hint > pdMS_TO_TICKS(5000)) {
+        // Підказка для налаштування: дотик закороткий або до порога не дотягує
+        if (!done && (held > 0 || x >= STAR_THRESHOLD * 5) && xTaskGetTickCount() - last_hint > pdMS_TO_TICKS(5000)) {
             last_hint = xTaskGetTickCount();
-            ESP_LOGI(TAG, "Слабкий дотик: +%d.%d %%, поріг %d %% (STAR_THRESHOLD)", x / 10, x % 10, STAR_THRESHOLD);
+            if (held > 0) ESP_LOGI(TAG, "Закороткий дотик: +%d.%d %%, %d мс із %d (STAR_HOLD_MS)", peak / 10, peak % 10, held, STAR_HOLD_MS);
+            else ESP_LOGI(TAG, "Слабкий дотик: +%d.%d %%, поріг %d %% (STAR_THRESHOLD)", x / 10, x % 10, STAR_THRESHOLD);
         }
+        held = peak = 0;
+        if (away < RELEASE_MS) away += STEP_MS;
+        if (away >= RELEASE_MS) done = false;
     }
 }
 
@@ -82,11 +102,9 @@ static esp_err_t setup(void)
     ESP_RETURN_ON_ERROR(touch_sensor_reconfig_channel(s_chan, &ch), TAG, "threshold");
     ESP_LOGI(TAG, "Зірка на GPIO%d: базовий рівень %lu, поріг +%d %%", PIN_STAR, (unsigned long)base, STAR_THRESHOLD);
 
-    if (xTaskCreate(star_task, "star", 3072, NULL, 4, &s_task) != pdPASS) return ESP_ERR_NO_MEM;
-    touch_event_callbacks_t cb = {.on_active = on_active};
-    ESP_RETURN_ON_ERROR(touch_sensor_register_callbacks(s_sens, &cb, NULL), TAG, "callbacks");
     ESP_RETURN_ON_ERROR(touch_sensor_enable(s_sens), TAG, "enable");
-    return touch_sensor_start_continuous_scanning(s_sens);
+    ESP_RETURN_ON_ERROR(touch_sensor_start_continuous_scanning(s_sens), TAG, "start");
+    return xTaskCreate(star_task, "star", 3072, NULL, 4, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
 void star_init(void)

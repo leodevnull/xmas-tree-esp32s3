@@ -8,6 +8,7 @@
 // Задачі FreeRTOS: buttons (опитування кнопок), leds (гірлянда), music (мелодії)
 // і головна, яка приймає події та малює екран. Ще є веб-сервер (web.c): сторінка
 // налаштувань і налагодження. Піни й Wi-Fi у config.h.
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -124,6 +125,9 @@ static QueueHandle_t s_events;
 
 void app_post(event_t e) { xQueueSend(s_events, &e, 0); }
 
+static atomic_uint s_btn_tick;  // коли востаннє хоч одна кнопка була натиснута
+int app_buttons_quiet_ms(void) { return (int)pdTICKS_TO_MS(xTaskGetTickCount() - atomic_load(&s_btn_tick)); }
+
 static void buttons_task(void *arg)
 {
     static const int pin[3] = {PIN_BTN_SCREEN, PIN_BTN_MUSIC, PIN_BTN_LEDS};
@@ -134,6 +138,7 @@ static void buttons_task(void *arg)
     while (1) {
         for (int i = 0; i < 3; i++) {
             bool raw = gpio_get_level(pin[i]) == 0;  // натиснута кнопка замикає пін на GND
+            if (raw) atomic_store(&s_btn_tick, xTaskGetTickCount());
             // Антидребезг: новий стан має протриматися 3 опитування поспіль (30 мс)
             stable[i] = raw != down[i] ? stable[i] + 1 : 0;
             if (stable[i] >= 3) {

@@ -65,7 +65,8 @@ static void mic_task(void *arg)
             in[i] = v - dc;
         }
 
-        if (music_quiet_ms() < 500) clap_reset(&clap);  // власне п'єзо за оплески не рахуємо
+        // Власне п'єзо й клацання кнопок за оплески не рахуємо
+        if (music_quiet_ms() < 500 || app_buttons_quiet_ms() < 500) clap_reset(&clap);
         else for (int b = 0; b < HOP; b += BLOCK) {
             float peak = 0;
             for (int i = b; i < b + BLOCK; i++) if (fabsf(in[i]) > peak) peak = fabsf(in[i]);
