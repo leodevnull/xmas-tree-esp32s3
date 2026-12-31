@@ -26,7 +26,8 @@
 
 #define W 160
 #define H 128
-#define STRIP 16              // малюємо смугами, щоб не тримати 40 КБ пам'яті для DMA
+#define STRIP 1               // рядків за одну передачу. Зайвий такт псує все до її кінця, тому лише один
+#define REFRESH_MS 1000       // повторюємо кадр, щоб випадково зіпсований рядок сам виправився
 #define NEW_MS    15000       // нове привітання
 #define OLD_MS    10000       // збережене
 #define INVITE_MS 15000       // запрошення з QR-кодом
@@ -175,7 +176,8 @@ static void draw_invite(const net_info_t *net)
 
 static void backlight(int pct)
 {
-    ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_6, 1023 * pct / 100);
+    // 1024, а не 1023: на повній яскравості вихід має бути сталим, бо кожен імпульс може збити передачу
+    ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_6, 1024 * pct / 100);
     ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_6);
 }
 
@@ -185,6 +187,7 @@ static void lcd_task(void *arg)
     TickType_t until = 0;
     char ip[16] = "-";
     int dim = -1;
+    TickType_t sent = 0;  // коли востаннє передали кадр
     bool invite = true, first = true;
     while (1) {
         int id = 0;
@@ -227,7 +230,11 @@ static void lcd_task(void *arg)
                 strlcpy(ip, net.ip, sizeof(ip));
                 draw_invite(&net);
             }
+            if (!first) esp_lcd_panel_init(s_panel);  // поворот і формат кольору теж могли збитися
+        }
+        if (draw || xTaskGetTickCount() - sent >= pdMS_TO_TICKS(REFRESH_MS)) {
             if (!flush()) ESP_LOGW(TAG, "Кадр не передано");
+            sent = xTaskGetTickCount();
             if (first) esp_lcd_panel_disp_on_off(s_panel, true);
             first = false;
         }
@@ -242,7 +249,7 @@ static esp_err_t setup(void)
         .speed_mode = LEDC_LOW_SPEED_MODE,
         .timer_num = LEDC_TIMER_2,  // 0 і 1 зайняті гірляндою та п'єзо
         .duty_resolution = LEDC_TIMER_10_BIT,
-        .freq_hz = 5000,
+        .freq_hz = 200,  // що рідші фронти, то менше завад на SCK
         .clk_cfg = LEDC_AUTO_CLK,
     };
     ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), TAG, "timer");
@@ -270,14 +277,15 @@ static esp_err_t setup(void)
         .max_transfer_sz = W * STRIP * sizeof(uint16_t),
     };
     ESP_RETURN_ON_ERROR(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO), TAG, "spi");
-    // На довгих дротах різкі фронти дають зайві такти, і рядки зсуваються. Слабший вихід їх згладжує
-    ESP_RETURN_ON_ERROR(gpio_set_drive_capability(PIN_LCD_SCK, GPIO_DRIVE_CAP_1), TAG, "sck");
-    ESP_RETURN_ON_ERROR(gpio_set_drive_capability(PIN_LCD_SDA, GPIO_DRIVE_CAP_1), TAG, "sda");
+    // Фронти ШІМ підсвітки наводять на SCK зайвий такт, і команда або рядок зсувається на біт.
+    // Слабкі виходи й режим 3 (нижче) роблять такі збої рідкісними, перевірено читанням пам'яті дисплея
+    ESP_RETURN_ON_ERROR(gpio_set_drive_capability(PIN_LCD_SCK, GPIO_DRIVE_CAP_0), TAG, "sck");
+    ESP_RETURN_ON_ERROR(gpio_set_drive_capability(PIN_LCD_SDA, GPIO_DRIVE_CAP_0), TAG, "sda");
     esp_lcd_panel_io_handle_t io;
     esp_lcd_panel_io_spi_config_t io_cfg = {
         .cs_gpio_num = PIN_LCD_CS,
         .dc_gpio_num = PIN_LCD_DC,
-        .spi_mode = 0,
+        .spi_mode = 3,  // у спокої SCK = 1; дисплей так само читає дані на висхідному фронті
         .pclk_hz = LCD_MHZ * 1000 * 1000,
         .trans_queue_depth = 4,
         .on_color_trans_done = on_sent,
