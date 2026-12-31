@@ -37,6 +37,42 @@
 #define PIN_BTN_MUSIC  11
 #define PIN_BTN_LEDS   12
 
+// ---------- Інтерактив: чого не під'єднано, вимкніть нулем ----------
+#define USE_TOUCH_STAR 1     // зірка з фольги, реагує на дотик
+#define PIN_STAR       13    // GPIO -> дріт -> фольга, більше нічого (лише GPIO 1..14)
+#define STAR_THRESHOLD 15    // чутливість, %: менше число = чутливіша. Підказки є в журналі
+#define STAR_HOLD_MS   150   // стільки дотик має тривати без перерви, коротші імпульси це завади
+
+#define USE_LDR        1     // фоторезистор: 3V3 -> фоторезистор -> GPIO -> 10 кОм -> GND
+#define PIN_LDR        1     // лише GPIO 1..10: АЦП2 не працює разом із Wi-Fi
+#define LDR_DARK       500   // нижче = темно, вище LDR_BRIGHT = світло (0..4095, значення є в журналі)
+#define LDR_BRIGHT     800
+#define LDR_NIGHT_PCT  25    // яскравість у темряві, % від звичайної
+#define WAVE_DROP_PCT  35    // помах: на скільки % має впасти світло
+#define WAVE_MIN_LIGHT 300   // у темряві помахів не шукаємо
+
+#define USE_MIC        1     // мікрофон INMP441: VDD -> 3V3, GND і L/R -> GND
+#define PIN_MIC_WS     17
+#define PIN_MIC_SCK    18
+#define PIN_MIC_SD     14
+#define CLAP_MIN_PCT   4     // оплеск: найменша гучність, % від найбільшої. Не чує = зменште
+#define CLAP_RATIO     5     // у скільки разів оплеск гучніший за середній шум
+#define MIC_QUIET      15    // тиша для гірлянди: більше число = слабкі звуки не світять
+
+#define USE_LCD        1     // кольоровий дисплей ST7735 1,8" 128x160 для привітань, VCC -> 3V3
+#define PIN_LCD_SCK    21
+#define PIN_LCD_SDA    47
+#define PIN_LCD_DC     40    // на платі дисплея може бути підписано A0
+#define PIN_LCD_RST    39
+#define PIN_LCD_CS     41
+#define PIN_LCD_BL     42    // підсвітка, підписано LED або BL
+#define LCD_FLIP       0     // 1, якщо картинка догори дриґом
+#define LCD_BGR        0     // 1, якщо червоне й синє переплутані
+#define LCD_INVERT     0     // 1, якщо кольори як на негативі
+#define LCD_GAP_X      0     // якщо по краях смужка сміття, спробуйте X 2 і Y 1
+#define LCD_GAP_Y      0
+#define LCD_MHZ        8     // швидкість SPI, ST7735 витримує до 15
+
 // ---------- Смаки (гучність і яскравість початкові, далі їх міняє веб-сторінка) ----------
 #define PIEZO_VOLUME   100   // 1..100
 #define LED_BRIGHTNESS 100   // 1..100

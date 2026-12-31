@@ -11,6 +11,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "hc595.h"
+#include "light.h"
+#include "mic.h"
 #include "music.h"
 #include "store.h"
 
@@ -19,10 +21,22 @@
 static const int s_pin[N] = PIN_LEDS;
 #endif
 
-enum { FX_WAVE, FX_CHASE, FX_TWINKLE, FX_BREATHE, FX_OFF, FX_CUSTOM, FX_COUNT };
-static const char *const NAME[FX_COUNT] = {"Хвиля", "Біжучий вогник", "Мерехтіння", "Дихання", "Вимкнено", "Свій візерунок"};
+// Нові ефекти додаємо лише в кінець: у флеші збережено номер вибраного
+enum {
+    FX_WAVE, FX_CHASE, FX_TWINKLE, FX_BREATHE, FX_OFF, FX_CUSTOM,
+#if USE_MIC
+    FX_ROOM,
+#endif
+    FX_COUNT
+};
+static const char *const NAME[FX_COUNT] = {"Хвиля", "Біжучий вогник", "Мерехтіння", "Дихання", "Вимкнено", "Свій візерунок",
+#if USE_MIC
+    "Під музику кімнати",
+#endif
+};
 static atomic_int s_identify = -1;   // світлодіод, який просять показати
 static atomic_bool s_party;
+static atomic_int s_sparkle;         // скільки кадрів мерехтіння лишилося
 
 // level 0..1. Око бачить яскравість нелінійно, тому підносимо до степеня 2,2.
 static void set_led(int i, float level, int brightness)
@@ -66,7 +80,16 @@ static void leds_task(void *arg)
             continue;
         }
 
-        if (atomic_load(&s_party)) {
+        // Свято завжди на повну, решта ефектів у темряві тьмяніють, але не гаснуть зовсім
+        int bright = set.brightness;
+        if (!atomic_load(&s_party) && bright > 0) {
+            bright = bright * light_dim() / 100;
+            if (bright < 1) bright = 1;
+        }
+        bool sparkle = atomic_load(&s_sparkle) > 0;
+        if (sparkle) atomic_fetch_sub(&s_sparkle, 1);
+
+        if (atomic_load(&s_party) || sparkle) {
             if (t % 3 == 0) glow[rand() % N] = 1;
             for (int i = 0; i < N; i++) level[i] = glow[i];
         } else if (set.effect == FX_OFF) {
@@ -91,10 +114,18 @@ static void leds_task(void *arg)
                 if (mask >> i & 1) glow[i] = 1;
                 level[i] = glow[i];
             }
+#if USE_MIC
+        } else if (set.effect == FX_ROOM) {  // кожен світлодіод слухає свої частоти: перший баси, останній високі
+            for (int i = 0; i < N; i++) {
+                float l = mic_level(i);
+                if (l > glow[i]) glow[i] = l;
+                level[i] = glow[i];
+            }
+#endif
         } else {  // FX_BREATHE
             for (int i = 0; i < N; i++) level[i] = 0.55f - 0.45f * cosf(phase);
         }
-        for (int i = 0; i < N; i++) set_led(i, level[i], set.brightness);
+        for (int i = 0; i < N; i++) set_led(i, level[i], bright);
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(20));
     }
 }
@@ -141,6 +172,8 @@ void leds_self_test(void)
 
 void leds_start(void) { xTaskCreate(leds_task, "leds", 3072, NULL, 4, NULL); }
 int leds_effect_count(void) { return FX_COUNT; }
+int leds_effect_custom(void) { return FX_CUSTOM; }
 const char *leds_effect_name(int effect) { return NAME[effect]; }
 void leds_identify(int led) { if (led >= 0 && led < N) atomic_store(&s_identify, led); }
+void leds_sparkle(void) { atomic_store(&s_sparkle, 50); }
 void leds_party(bool on) { atomic_store(&s_party, on); }

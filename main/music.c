@@ -25,6 +25,8 @@ typedef struct { int song; int freq; int ms; } cmd_t;  // song >= 0: номер 
 static QueueHandle_t s_queue;  // довжина 1: важлива лише остання команда
 static atomic_bool s_playing;
 static atomic_int s_notes;
+static atomic_bool s_sounding;
+static atomic_uint s_sound_end;   // коли п'єзо замовкло, у тіках
 static SemaphoreHandle_t s_text_lock;
 static char s_text[sizeof(((song_t *)0)->rtttl)];
 
@@ -37,6 +39,8 @@ static void tone(int freq_hz)
     int duty = freq_hz > 0 ? 512 * set.volume * set.volume / 10000 : 0;
     ledc_set_duty(LEDC_LOW_SPEED_MODE, CHANNEL, duty);
     ledc_update_duty(LEDC_LOW_SPEED_MODE, CHANNEL);
+    if (freq_hz > 0 || atomic_load(&s_sounding)) atomic_store(&s_sound_end, xTaskGetTickCount());
+    atomic_store(&s_sounding, freq_hz > 0);
 }
 
 // Замість vTaskDelay чекаємо на черзі: нова команда перериває ноту одразу.
@@ -135,4 +139,10 @@ void music_beep(int freq_hz, int ms)
 }
 
 bool music_playing(void) { return atomic_load(&s_playing); }
+int music_quiet_ms(void)
+{
+    if (atomic_load(&s_sounding) || atomic_load(&s_playing)) return 0;
+    TickType_t ticks = xTaskGetTickCount() - atomic_load(&s_sound_end);
+    return ticks > pdMS_TO_TICKS(60000) ? 60000 : (int)pdTICKS_TO_MS(ticks);
+}
 int music_note_count(void) { return atomic_load(&s_notes); }

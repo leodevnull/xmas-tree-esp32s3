@@ -1,0 +1,276 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 1172" width="670" height="1172" font-family="'Segoe UI', 'Liberation Sans', Arial, sans-serif" role="img" aria-label="Повна схема підключення ялинки на ESP32-S3"><rect width="670" height="1172" fill="#fff"/>
+<text x="21" y="26" text-anchor="start" font-size="15" font-weight="700" fill="#1a1a1a">Повна схема підключення ялинки на ESP32-S3</text>
+<path d="M162 1012H619V80" stroke="#1a1a1a" stroke-width="2.6" fill="none"/>
+<text x="619" y="72" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1a1a1a">GND</text>
+<path d="M162 95L260 95" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="256" y="91" text-anchor="end" font-size="9.5" fill="#666">14</text>
+<path d="M162 123L260 123" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="256" y="119" text-anchor="end" font-size="9.5" fill="#666">11</text>
+<path d="M162 151L260 151" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="256" y="147" text-anchor="end" font-size="9.5" fill="#666">12</text>
+<path d="M162 193H260M236 193V214H260" stroke="#c93a3a" stroke-width="2.2" fill="none"/>
+<circle cx="236" cy="193" r="3.6" fill="#c93a3a"/>
+<circle cx="212" cy="193" r="3.6" fill="#c93a3a"/>
+<path d="M212 193V221M212 227V256" stroke="#1a1a1a" stroke-width="1.6" fill="none"/>
+<path d="M203 221H221M203 227H221" stroke="#1a1a1a" stroke-width="2.4" fill="none"/>
+<text x="200" y="228" text-anchor="end" font-size="10" fill="#1a1a1a">100 нФ</text>
+<path d="M212 256H260M236 256V291M236 277H260" stroke="#1a1a1a" stroke-width="1.6" fill="none"/>
+<circle cx="236" cy="256" r="3.6" fill="#1a1a1a"/>
+<circle cx="236" cy="277" r="3.6" fill="#1a1a1a"/>
+<path d="M226 291H246M230 295H242M234 299H238" stroke="#1a1a1a" stroke-width="1.8" fill="none"/>
+<text x="236" y="311" text-anchor="middle" font-size="10" fill="#1a1a1a">GND</text>
+<text x="256" y="189" text-anchor="end" font-size="9.5" fill="#666">16</text>
+<text x="256" y="210" text-anchor="end" font-size="9.5" fill="#666">10</text>
+<text x="256" y="252" text-anchor="end" font-size="9.5" fill="#666">8</text>
+<text x="256" y="273" text-anchor="end" font-size="9.5" fill="#666">13</text>
+<rect x="260" y="75" width="125" height="236" rx="8" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="267" y="99" text-anchor="start" font-size="11" fill="#1a1a1a">SER</text>
+<text x="267" y="127" text-anchor="start" font-size="11" fill="#1a1a1a">SRCLK</text>
+<text x="267" y="155" text-anchor="start" font-size="11" fill="#1a1a1a">RCLK</text>
+<text x="267" y="197" text-anchor="start" font-size="11" fill="#1a1a1a">VCC</text>
+<text x="267" y="218" text-anchor="start" font-size="11" fill="#1a1a1a">SRCLR</text>
+<text x="267" y="260" text-anchor="start" font-size="11" fill="#1a1a1a">GND</text>
+<text x="267" y="281" text-anchor="start" font-size="11" fill="#1a1a1a">OE</text>
+<text x="322" y="178" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1a">74HC595</text>
+<text x="322" y="303" text-anchor="middle" font-size="9.5" fill="#666">ніжка 9 вільна</text>
+<path d="M385 95L619 95" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="378" y="99" text-anchor="end" font-size="11" fill="#1a1a1a">QA</text>
+<text x="389" y="91" text-anchor="start" font-size="9.5" fill="#666">15</text>
+<rect x="410" y="85.5" width="52" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="436.0" y="99" text-anchor="middle" font-size="10.5" fill="#1a1a1a">220 Ом</text>
+<path d="M495 85V105L513 95z" fill="#2872d6"/>
+<path d="M513.5 85L513.5 105" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<circle cx="619" cy="95" r="3.6" fill="#1a1a1a"/>
+<text x="605" y="89" text-anchor="end" font-size="11" fill="#1a1a1a">LED 1</text>
+<path d="M385 123L619 123" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="378" y="127" text-anchor="end" font-size="11" fill="#1a1a1a">QB</text>
+<text x="389" y="119" text-anchor="start" font-size="9.5" fill="#666">1</text>
+<rect x="410" y="113.5" width="52" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="436.0" y="127" text-anchor="middle" font-size="10.5" fill="#1a1a1a">220 Ом</text>
+<path d="M495 113V133L513 123z" fill="#2872d6"/>
+<path d="M513.5 113L513.5 133" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<circle cx="619" cy="123" r="3.6" fill="#1a1a1a"/>
+<text x="605" y="117" text-anchor="end" font-size="11" fill="#1a1a1a">LED 2</text>
+<path d="M385 151L619 151" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="378" y="155" text-anchor="end" font-size="11" fill="#1a1a1a">QC</text>
+<text x="389" y="147" text-anchor="start" font-size="9.5" fill="#666">2</text>
+<rect x="410" y="141.5" width="52" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="436.0" y="155" text-anchor="middle" font-size="10.5" fill="#1a1a1a">220 Ом</text>
+<path d="M495 141V161L513 151z" fill="#2872d6"/>
+<path d="M513.5 141L513.5 161" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<circle cx="619" cy="151" r="3.6" fill="#1a1a1a"/>
+<text x="605" y="145" text-anchor="end" font-size="11" fill="#1a1a1a">LED 3</text>
+<path d="M385 179L619 179" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="378" y="183" text-anchor="end" font-size="11" fill="#1a1a1a">QD</text>
+<text x="389" y="175" text-anchor="start" font-size="9.5" fill="#666">3</text>
+<rect x="410" y="169.5" width="52" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="436.0" y="183" text-anchor="middle" font-size="10.5" fill="#1a1a1a">220 Ом</text>
+<path d="M495 169V189L513 179z" fill="#2872d6"/>
+<path d="M513.5 169L513.5 189" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<circle cx="619" cy="179" r="3.6" fill="#1a1a1a"/>
+<text x="605" y="173" text-anchor="end" font-size="11" fill="#1a1a1a">LED 4</text>
+<path d="M385 207L619 207" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="378" y="211" text-anchor="end" font-size="11" fill="#1a1a1a">QE</text>
+<text x="389" y="203" text-anchor="start" font-size="9.5" fill="#666">4</text>
+<rect x="410" y="197.5" width="52" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="436.0" y="211" text-anchor="middle" font-size="10.5" fill="#1a1a1a">220 Ом</text>
+<path d="M495 197V217L513 207z" fill="#2872d6"/>
+<path d="M513.5 197L513.5 217" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<circle cx="619" cy="207" r="3.6" fill="#1a1a1a"/>
+<text x="605" y="201" text-anchor="end" font-size="11" fill="#1a1a1a">LED 5</text>
+<path d="M385 235L619 235" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="378" y="239" text-anchor="end" font-size="11" fill="#1a1a1a">QF</text>
+<text x="389" y="231" text-anchor="start" font-size="9.5" fill="#666">5</text>
+<rect x="410" y="225.5" width="52" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="436.0" y="239" text-anchor="middle" font-size="10.5" fill="#1a1a1a">220 Ом</text>
+<path d="M495 225V245L513 235z" fill="#2872d6"/>
+<path d="M513.5 225L513.5 245" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<circle cx="619" cy="235" r="3.6" fill="#1a1a1a"/>
+<text x="605" y="229" text-anchor="end" font-size="11" fill="#1a1a1a">LED 6</text>
+<path d="M385 263L619 263" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="378" y="267" text-anchor="end" font-size="11" fill="#1a1a1a">QG</text>
+<text x="389" y="259" text-anchor="start" font-size="9.5" fill="#666">6</text>
+<rect x="410" y="253.5" width="52" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="436.0" y="267" text-anchor="middle" font-size="10.5" fill="#1a1a1a">220 Ом</text>
+<path d="M495 253V273L513 263z" fill="#2872d6"/>
+<path d="M513.5 253L513.5 273" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<circle cx="619" cy="263" r="3.6" fill="#1a1a1a"/>
+<text x="605" y="257" text-anchor="end" font-size="11" fill="#1a1a1a">LED 7</text>
+<path d="M385 291L619 291" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="378" y="295" text-anchor="end" font-size="11" fill="#1a1a1a">QH</text>
+<text x="389" y="287" text-anchor="start" font-size="9.5" fill="#666">7</text>
+<rect x="410" y="281.5" width="52" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="436.0" y="295" text-anchor="middle" font-size="10.5" fill="#1a1a1a">220 Ом</text>
+<path d="M495 281V301L513 291z" fill="#2872d6"/>
+<path d="M513.5 281L513.5 301" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<circle cx="619" cy="291" r="3.6" fill="#1a1a1a"/>
+<text x="605" y="285" text-anchor="end" font-size="11" fill="#1a1a1a">LED 8</text>
+<text x="488" y="81" text-anchor="end" font-size="9.5" fill="#666">довга (+)</text>
+<text x="520" y="81" text-anchor="start" font-size="9.5" fill="#666">коротка (−)</text>
+<rect x="328" y="333" width="184" height="88" rx="8" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<path d="M162 365L328 365" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="369" text-anchor="start" font-size="11" fill="#1a1a1a">SDA</text>
+<path d="M162 393L328 393" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="397" text-anchor="start" font-size="11" fill="#1a1a1a">SCL</text>
+<text x="504" y="353" text-anchor="end" font-size="11" fill="#1a1a1a">VCC</text>
+<path d="M512 349L538 349" stroke="#c93a3a" stroke-width="2.4" fill="none"/>
+<text x="543" y="353" text-anchor="start" font-size="11.5" font-weight="700" fill="#c93a3a">3V3</text>
+<text x="504" y="409" text-anchor="end" font-size="11" fill="#1a1a1a">GND</text>
+<path d="M512 405L619 405" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<circle cx="619" cy="405" r="3.6" fill="#1a1a1a"/>
+<text x="434" y="377.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1a1a1a">OLED 0,96″</text>
+<text x="434" y="392.0" text-anchor="middle" font-size="10" fill="#666">SSD1306, I2C</text>
+<path d="M162 452L619 452" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<rect x="228" y="442.5" width="52" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="254.0" y="456" text-anchor="middle" font-size="10.5" fill="#1a1a1a">220 Ом</text>
+<circle cx="619" cy="452" r="3.6" fill="#1a1a1a"/>
+<circle cx="394" cy="452" r="14" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="394" cy="452" r="8" fill="#bcd5f2" stroke="#1a1a1a"/>
+<text x="605" y="445" text-anchor="end" font-size="12" fill="#1a1a1a">П’єзо (пасивний)</text>
+<path d="M162 492L381 492" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<path d="M421 492L619 492" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<circle cx="619" cy="492" r="3.6" fill="#1a1a1a"/>
+<circle cx="385" cy="492" r="3.6" fill="#fff" stroke="#1a1a1a" stroke-width="1.3"/>
+<circle cx="417" cy="492" r="3.6" fill="#fff" stroke="#1a1a1a" stroke-width="1.3"/>
+<path d="M383 483H419M401 483V476" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<text x="605" y="485" text-anchor="end" font-size="12" fill="#1a1a1a">Кнопка ЕКРАН</text>
+<path d="M162 528L381 528" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<path d="M421 528L619 528" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<circle cx="619" cy="528" r="3.6" fill="#1a1a1a"/>
+<circle cx="385" cy="528" r="3.6" fill="#fff" stroke="#1a1a1a" stroke-width="1.3"/>
+<circle cx="417" cy="528" r="3.6" fill="#fff" stroke="#1a1a1a" stroke-width="1.3"/>
+<path d="M383 519H419M401 519V512" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<text x="605" y="521" text-anchor="end" font-size="12" fill="#1a1a1a">Кнопка МУЗИКА</text>
+<path d="M162 564L381 564" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<path d="M421 564L619 564" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<circle cx="619" cy="564" r="3.6" fill="#1a1a1a"/>
+<circle cx="385" cy="564" r="3.6" fill="#fff" stroke="#1a1a1a" stroke-width="1.3"/>
+<circle cx="417" cy="564" r="3.6" fill="#fff" stroke="#1a1a1a" stroke-width="1.3"/>
+<path d="M383 555H419M401 555V548" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+<text x="605" y="557" text-anchor="end" font-size="12" fill="#1a1a1a">Кнопка ВОГНІ</text>
+<rect x="328" y="592" width="184" height="164" rx="8" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<path d="M162 612L328 612" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="616" text-anchor="start" font-size="11" fill="#1a1a1a">SCK</text>
+<path d="M162 637L328 637" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="641" text-anchor="start" font-size="11" fill="#1a1a1a">SDA</text>
+<path d="M162 662L328 662" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="666" text-anchor="start" font-size="11" fill="#1a1a1a">A0 (DC)</text>
+<path d="M162 687L328 687" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="691" text-anchor="start" font-size="11" fill="#1a1a1a">RESET</text>
+<path d="M162 712L328 712" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="716" text-anchor="start" font-size="11" fill="#1a1a1a">CS</text>
+<path d="M162 737L328 737" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="741" text-anchor="start" font-size="11" fill="#1a1a1a">LED (BL)</text>
+<text x="504" y="641" text-anchor="end" font-size="11" fill="#1a1a1a">VCC</text>
+<path d="M512 637L538 637" stroke="#c93a3a" stroke-width="2.4" fill="none"/>
+<text x="543" y="641" text-anchor="start" font-size="11.5" font-weight="700" fill="#c93a3a">3V3</text>
+<text x="504" y="716" text-anchor="end" font-size="11" fill="#1a1a1a">GND</text>
+<path d="M512 712L619 712" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<circle cx="619" cy="712" r="3.6" fill="#1a1a1a"/>
+<text x="434" y="674.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1a1a1a">ST7735 1,8″</text>
+<text x="434" y="689.0" text-anchor="middle" font-size="10" fill="#666">привітання</text>
+<rect x="328" y="780" width="184" height="86" rx="8" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<path d="M162 800L328 800" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="804" text-anchor="start" font-size="11" fill="#1a1a1a">WS</text>
+<path d="M162 823L328 823" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="827" text-anchor="start" font-size="11" fill="#1a1a1a">SCK</text>
+<path d="M162 846L328 846" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<text x="336" y="850" text-anchor="start" font-size="11" fill="#1a1a1a">SD</text>
+<text x="504" y="804" text-anchor="end" font-size="11" fill="#1a1a1a">VDD</text>
+<path d="M512 800L538 800" stroke="#c93a3a" stroke-width="2.4" fill="none"/>
+<text x="543" y="804" text-anchor="start" font-size="11.5" font-weight="700" fill="#c93a3a">3V3</text>
+<text x="504" y="827" text-anchor="end" font-size="11" fill="#1a1a1a">GND</text>
+<path d="M512 823L619 823" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<circle cx="619" cy="823" r="3.6" fill="#1a1a1a"/>
+<text x="504" y="850" text-anchor="end" font-size="11" fill="#1a1a1a">L/R</text>
+<path d="M512 846L619 846" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<circle cx="619" cy="846" r="3.6" fill="#1a1a1a"/>
+<text x="434" y="823.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1a1a1a">INMP441</text>
+<text x="434" y="838.0" text-anchor="middle" font-size="10" fill="#666">мікрофон</text>
+<path d="M162 898L380 898" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<polygon points="394.0,881.0 398.1,892.3 410.2,892.7 400.7,900.2 404.0,911.8 394.0,905.0 384.0,911.8 387.3,900.2 377.8,892.7 389.9,892.3" fill="#dce8f8" stroke="#1a1a1a" stroke-width="1.3"/>
+<text x="420" y="899" text-anchor="start" font-size="12" font-weight="700" fill="#1a1a1a">Зірка з фольги</text>
+<text x="420" y="912" text-anchor="start" font-size="10" fill="#666">лише один дріт, без GND</text>
+<path d="M162 956L380 956" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<path d="M404 938H380V974H404" stroke="#1a1a1a" stroke-width="1.6" fill="none"/>
+<circle cx="380" cy="956" r="3.6" fill="#1a1a1a"/>
+<rect x="404" y="928.5" width="88" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="448.0" y="942" text-anchor="middle" font-size="10.5" fill="#1a1a1a">Фоторезистор</text>
+<rect x="404" y="964.5" width="88" height="19" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="448.0" y="978" text-anchor="middle" font-size="10.5" fill="#1a1a1a">10 кОм</text>
+<path d="M492 938L518 938" stroke="#c93a3a" stroke-width="2.4" fill="none"/>
+<text x="523" y="942" text-anchor="start" font-size="11.5" font-weight="700" fill="#c93a3a">3V3</text>
+<path d="M492 974L619 974" stroke="#b9b9ae" stroke-width="1.6" fill="none"/>
+<circle cx="619" cy="974" r="3.6" fill="#1a1a1a"/>
+<rect x="21" y="60" width="141" height="974" rx="8" fill="#ececea" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="34" y="86" text-anchor="start" font-size="14" font-weight="700" fill="#1a1a1a">ESP32-S3</text>
+<text x="34" y="102" text-anchor="start" font-size="10" fill="#666">DevKitC-1</text>
+<text x="150" y="99" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO4</text>
+<rect x="157.5" y="90.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="127" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO5</text>
+<rect x="157.5" y="118.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="155" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO6</text>
+<rect x="157.5" y="146.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="197" text-anchor="end" font-size="12" font-weight="700" fill="#1a1a1a">3V3</text>
+<rect x="157.5" y="188.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="369" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO8</text>
+<rect x="157.5" y="360.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="397" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO9</text>
+<rect x="157.5" y="388.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="456" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO16</text>
+<rect x="157.5" y="447.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="496" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO10</text>
+<rect x="157.5" y="487.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="532" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO11</text>
+<rect x="157.5" y="523.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="568" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO12</text>
+<rect x="157.5" y="559.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="616" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO21</text>
+<rect x="157.5" y="607.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="641" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO47</text>
+<rect x="157.5" y="632.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="666" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO40</text>
+<rect x="157.5" y="657.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="691" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO39</text>
+<rect x="157.5" y="682.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="716" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO41</text>
+<rect x="157.5" y="707.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="741" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO42</text>
+<rect x="157.5" y="732.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="804" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO17</text>
+<rect x="157.5" y="795.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="827" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO18</text>
+<rect x="157.5" y="818.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="850" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO14</text>
+<rect x="157.5" y="841.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="902" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO13</text>
+<rect x="157.5" y="893.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="960" text-anchor="end" font-size="12" fill="#1a1a1a">GPIO1</text>
+<rect x="157.5" y="951.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="150" y="1016" text-anchor="end" font-size="12" font-weight="700" fill="#1a1a1a">GND</text>
+<rect x="157.5" y="1007.5" width="9" height="9" rx="0" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="21" y="1064" text-anchor="start" font-size="12.5" font-weight="700" fill="#1a1a1a">Живлення: USB або батарея (за бажанням), але ніколи не разом</text>
+<rect x="21" y="1080" width="82" height="44" rx="8" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="62.0" y="1099" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1a1a1a">18650</text>
+<text x="62.0" y="1114" text-anchor="middle" font-size="9.5" fill="#666">3,7–4,2 В</text>
+<path d="M103 1102L133 1102" stroke="#c93a3a" stroke-width="2" fill="none"/>
+<path d="M132 1098L138 1102L132 1106z" fill="#c93a3a"/>
+<rect x="139" y="1080" width="96" height="44" rx="8" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="187.0" y="1099" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1a1a1a">TP4056</text>
+<text x="187.0" y="1114" text-anchor="middle" font-size="9.5" fill="#666">OUT+ / OUT−</text>
+<path d="M235 1102L265 1102" stroke="#c93a3a" stroke-width="2" fill="none"/>
+<path d="M264 1098L270 1102L264 1106z" fill="#c93a3a"/>
+<rect x="271" y="1080" width="86" height="44" rx="8" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="314.0" y="1099" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1a1a1a">Вимикач</text>
+<text x="314.0" y="1114" text-anchor="middle" font-size="9.5" fill="#666">у проводі +</text>
+<path d="M357 1102L387 1102" stroke="#c93a3a" stroke-width="2" fill="none"/>
+<path d="M386 1098L392 1102L386 1106z" fill="#c93a3a"/>
+<rect x="393" y="1080" width="96" height="44" rx="8" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="441.0" y="1099" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1a1a1a">MT3608</text>
+<text x="441.0" y="1114" text-anchor="middle" font-size="9.5" fill="#666">виставити 5,0 В</text>
+<path d="M489 1102L519 1102" stroke="#c93a3a" stroke-width="2" fill="none"/>
+<path d="M518 1098L524 1102L518 1106z" fill="#c93a3a"/>
+<rect x="525" y="1080" width="115" height="44" rx="8" fill="#fff" stroke="#1a1a1a" stroke-width="1.2"/>
+<text x="582.5" y="1099" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1a1a1a">Пін 5V плати</text>
+<text x="582.5" y="1114" text-anchor="middle" font-size="9.5" fill="#666">мінус на GND</text>
+<text x="21" y="1148" text-anchor="start" font-size="10" fill="#666">Усі позначки 3V3 ідуть на пін 3V3 плати. Батарею на 3V3 не підключати. MT3608 налаштуйте до під’єднання плати.</text>
+</svg>

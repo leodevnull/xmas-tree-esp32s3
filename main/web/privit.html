@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Привітання на ялинку</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#0f2a20;--card:#17392c;--ink:#f3f8f5;--mute:#b4cabf;--line:#3d6553;--main:#ffcd3c;--on:#2a1f00;--bad:#ffb1a8;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:24px 16px 40px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px}
+p{margin:0 0 20px;color:var(--mute)}
+label{display:block;margin-bottom:16px}
+label>span{display:flex;justify-content:space-between;margin-bottom:4px}
+small{color:var(--mute);font-size:14px}
+input,textarea,button{font:inherit;color:inherit;width:100%;border-radius:10px}
+input,textarea{padding:11px 12px;border:1px solid var(--line);background:var(--card)}
+textarea{min-height:120px;resize:vertical}
+button{min-height:50px;border:0;background:var(--main);color:var(--on);font-weight:600;cursor:pointer}
+button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+#msg{margin:14px 0 0;min-height:1.5em;color:var(--ink)}#msg.err{color:var(--bad)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<form id="form">
+  <h1>Залиште привітання на ялинці</h1>
+  <p>Воно одразу з'явиться на екрані, і його побачать усі гості.</p>
+  <label><span>Від кого</span><input name="from" maxlength="20" required autocomplete="given-name"></label>
+  <label><span>Кому <small>можна не заповнювати</small></span><input name="to" maxlength="20" autocomplete="off"></label>
+  <label><span>Привітання <small id="left">120</small></span><textarea name="text" maxlength="120" required></textarea></label>
+  <button>Надіслати на ялинку</button>
+  <div id="msg" role="status"></div>
+</form>
+<section id="done" hidden>
+  <h1 tabindex="-1">Привітання вже на ялинці!</h1>
+  <p>Подивіться на екран. Якщо там зараз чиєсь інше, ваше буде наступним.</p>
+  <button id="again">Написати ще одне</button>
+</section>
+</main>
+<script>
+const $ = s => document.querySelector(s), form = $('#form'), msg = $('#msg'), send = form.querySelector('button');
+const say = (text, err) => { msg.textContent = text; msg.className = err ? 'err' : ''; };
+form.text.oninput = () => $('#left').textContent = 120 - form.text.value.length;
+form.onsubmit = async e => {
+  e.preventDefault();
+  send.disabled = true;
+  say('Надсилаю…');
+  try {
+    const r = await fetch('/api/greeting', {method: 'POST', headers: {'X-Yalynka': '1', 'Content-Type': 'application/json'},
+      body: JSON.stringify({from: form.from.value, to: form.to.value, text: form.text.value}), signal: AbortSignal.timeout(10000)});
+    if (!r.ok) throw Error(await r.text());
+    say('');
+    form.to.value = form.text.value = '';
+    form.text.oninput();
+    form.hidden = true; $('#done').hidden = false; $('#done h1').focus();
+  } catch (e) {
+    say(e instanceof TypeError || e.name == 'TimeoutError' ? 'Ялинка не відповідає. Перевірте, чи телефон у тому самому Wi-Fi' : e.message, true);
+  }
+  send.disabled = false;
+};
+$('#again').onclick = () => { $('#done').hidden = true; form.hidden = false; form.to.focus(); };
+</script>
+</body>
+</html>
